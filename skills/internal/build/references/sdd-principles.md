@@ -2,7 +2,7 @@
 
 ## Core Philosophy
 
-Spec-Driven Development means **every line of code traces back to a specification**. Specs aren't documentation written after the fact — they're the source of truth that drives implementation and validates results.
+Every line of code traces back to a specification. Specs are the source of truth that drives implementation and validates results — not documentation written after the fact.
 
 ## The SDD Pipeline
 
@@ -13,102 +13,36 @@ Requirements → Design → Tasks → Implement → Review → Ship → Document
               Specs are the backbone
 ```
 
-Every phase reads from specs. Every phase writes to specs. Nothing happens outside the spec chain.
+Every phase reads from specs and writes to specs. Nothing happens outside the spec chain.
 
 ## Three Spec Artifacts
 
 ### 1. Requirements Spec (`spec/requirements.md`)
 
-**What** to build and why it should feel right. Written in user language.
-
-- Vision brief, audience, desired experience, and core flows
-- Feature priorities, assumptions, open questions, and non-goals
-- User stories or jobs-to-be-done with acceptance criteria
-- Integration test scenarios derived after the main flows are understood
-- Explicit scope boundaries (in/out)
-- Success metrics
+**What** to build and why. Written in user language: vision brief, audience, desired experience, core flows, feature priorities, assumptions, open questions, non-goals, user stories/JTBD with acceptance criteria, integration test scenarios, explicit scope (in/out), success metrics.
 
 ### 2. Design Spec (`spec/design.md`)
 
-**How** to build it. Written in technical language.
-
-- Architecture decisions with rationale
-- Tech stack choices with trade-off analysis
-- Data models and API contracts
-- Testing strategy (framework, boundaries, mocks)
-- Risk register with mitigations
+**How** to build it. Written in technical language: architecture decisions with rationale, tech stack with trade-offs, data models and API contracts, testing strategy (framework, boundaries, mocks), risk register with mitigations.
 
 ### 3. Task Spec (`spec/tasks.md`)
 
-**Do** — the ordered work. Written as atomic units.
-
-- Each task targets specific files
-- Dependencies explicitly mapped when dependency analysis is needed
-- Every task includes required integration tests
-- Complexity sized (S/M/L)
-- Critical path identified when it materially affects sequencing or delegation
+**Do** — the ordered, atomic work: each task targets specific files, maps dependencies when needed, includes required integration tests, is complexity-sized (S/M/L), with critical path identified when it affects sequencing.
 
 ## SDD Rules
 
-### 0. Discover Before Specs
+- **0. Discover before specs.** No spec is written until a mandatory, collaborative discovery grill resolves vision, scope, success signals, and acceptance criteria with the user (doctrine Mandate 1). `assert-discovery-ready` blocks Plan until requirements carries acceptance criteria.
+- **1. Specs before code.** No implementation begins until requirements, design, and tasks are specified. The implementer works from `spec/tasks.md`, not from memory or conversation.
+- **2. Tests prove specs.** Integration tests are the executable form of acceptance criteria. A feature without tests is an unverified claim.
+- **3. Review against specs.** The FULL reviewer set validates code against `spec/requirements.md`, each reviewer covering the entire changed surface (never a sample). The integration-tester agent is the terminal hard gate: no tests = no ship, and a PASS is valid only with execution evidence (tests ran; every acceptance criterion covered).
+- **4. Specs evolve.** When implementation reveals new requirements or design changes, update the spec first, then the code.
+- **5. Minimal viable spec.** As detailed as needed, no more. Clarity, not ceremony.
 
-No spec is written until a mandatory, collaborative discovery grill has resolved vision, scope, success signals, and acceptance criteria with the user (doctrine Mandate 1). Discovery fires on every task and is never skipped; `assert-discovery-ready` blocks Plan until the requirements brief carries acceptance criteria.
+## Integration Testing
 
-### 1. Specs Before Code
+Integration tests verify the thing you built works as a whole — the layer where most tests live (above unit, below E2E). Good ones cover meaningful user workflows plus error paths, boundary conditions, and empty states; stay isolated (no shared mutable state) and readable as documentation.
 
-No implementation begins until requirements, design, and tasks are specified. The implementer works from `spec/tasks.md`, not from memory or conversation.
-
-### 2. Tests Prove Specs
-
-Integration tests are the executable form of acceptance criteria. A feature without tests is an unverified claim. Tests are non-negotiable — they're the bridge between "what we said" and "what we built."
-
-### 3. Review Against Specs
-
-Code review isn't subjective opinion. The FULL reviewer set validates code against `spec/requirements.md` — did we build what we specified? Did we test what we claimed? — and each reviewer covers the entire changed surface, never a sample. The integration-tester agent is the terminal hard gate: no tests = no ship, and a PASS is valid only with execution evidence (tests actually ran; every acceptance criterion covered).
-
-### 4. Specs Evolve
-
-Specs aren't frozen. Discovery during implementation may reveal new requirements or design changes. When this happens, update the spec first, then the code. The spec always reflects current intent.
-
-### 5. Minimal Viable Spec
-
-Specs should be as detailed as needed and no more. For a weekend project, a requirements spec might be 20 lines. For a complex feature, it might be 200. The goal is clarity, not ceremony.
-
-## Integration Testing Philosophy
-
-### Why Integration Tests Are Non-Negotiable
-
-Unit tests verify components in isolation. Integration tests verify that **the thing you built actually works as a whole**. For indie builders shipping real products, integration tests catch the bugs that matter:
-
-- API endpoints that return wrong data
-- Auth flows that break on edge cases
-- Database queries that work in isolation but fail with real data
-- UI flows that break when components interact
-
-### What Good Integration Tests Look Like
-
-- **Meaningful scenarios:** Test real user workflows, not implementation details
-- **Edge cases covered:** Error paths, boundary conditions, empty states
-- **Isolated:** No shared mutable state between tests, no flaky dependencies
-- **Fast enough to run always:** If tests are too slow, the team stops running them
-- **Readable as documentation:** A test should explain what behavior it verifies
-
-### Real Resources, Not Excuses
-
-Integration tests run against real, acquired resources — a running app, a real (local or ephemeral) database, a real browser. "I couldn't test it, the environment was missing" is never acceptable: acquire the resource (run the app, spin a Supabase/Neon branch, drive a browser, generate fixtures) or ask the user for billable/outward acquisition, and log the attempt in `.wannabuild/outputs/acquisition-log.json`. Do not mock a dependency away to avoid acquiring it; mock only true external third parties you genuinely cannot stand up.
-
-### The Test Pyramid for Indie Hackers
-
-```text
-         ╱ E2E ╲          ← Few, critical paths only
-        ╱────────╲
-       ╱Integration╲      ← Most tests live here
-      ╱──────────────╲
-     ╱   Unit Tests    ╲  ← Pure logic, utilities
-    ╱────────────────────╲
-```
-
-Integration tests are the sweet spot: they catch real bugs without the brittleness of E2E tests or the blindness of unit tests.
+They run against real, acquired resources — a running app, a real (local or ephemeral) database, a real browser. "I couldn't test it, the environment was missing" is never acceptable: acquire the resource or ask the user for billable/outward acquisition, and log the attempt in `.wannabuild/outputs/acquisition-log.json` (doctrine Mandate 2). Do not mock a dependency away to avoid acquiring it; mock only true external third parties you genuinely cannot stand up.
 
 ## Spec Artifact Formats
 
@@ -175,9 +109,3 @@ Integration tests are the sweet spot: they catch real bugs without the brittlene
 ## Critical Path
 ## Parallelization Opportunities
 ```
-
-## SDD for Indie Hackers
-
-SDD isn't enterprise bureaucracy dressed up for solo developers. It's the recognition that **writing down what you're building before you build it** saves more time than it costs. The specs don't need to be perfect — they need to exist.
-
-The key insight: when you're working with AI agents, specs become even more critical. An AI agent with a clear spec produces focused, verifiable work. An AI agent without a spec produces plausible-looking code that may or may not solve your actual problem.

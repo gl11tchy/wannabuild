@@ -40,7 +40,7 @@ These contracts are written for frontier-class executors. Every rule is stated o
 
 ## Purpose
 
-WannaBuild is a repo-first, spec-driven development framework with a compact user-facing loop and rigorous internal execution. Codex and Claude Code are co-primary experiences; Cursor is a secondary adapter. The framework should feel lightweight to the user while still enforcing real planning, implementation, validation, and QA internally.
+WannaBuild is a repo-first, spec-driven development framework with a compact user-facing loop and rigorous internal execution. Codex and Claude Code are co-primary experiences; Cursor is a secondary adapter.
 
 ## Golden Path
 

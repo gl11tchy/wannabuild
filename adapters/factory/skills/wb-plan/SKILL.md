@@ -97,13 +97,12 @@ Before the Plan → Implement boundary, surface the plan as competing options ra
 4. Print a terse chat summary (each stance in one line, which is recommended, the file path).
 5. At the boundary the user picks one (the recommended plan is the default on a bare "go"). Record the choice as `state.plan_options.chosen_id`, write the chosen plan into `design.md`/`tasks.md`, and proceed once `assert-plan-ready` passes.
 
-Enforcement boundaries: producing `plan-options.json` and recording the chosen plan are required Plan deliverables — not optional. The render step and browser open are deliberately best-effort and never block the boundary, and the runtime `assert-plan-ready` gate intentionally checks only `design.md`+`tasks.md` (so a headless host or a non-Claude operator still completes Plan) rather than adding a fail-closed dependency on the HTML. The renderer renders every plan in `plan-options.json`; it never silently truncates configured options.
+Enforcement boundaries: producing `plan-options.json` and recording the chosen plan are required Plan deliverables — not optional. The render step and browser open are deliberately best-effort and never block the boundary, and the runtime `assert-plan-ready` gate intentionally checks only `design.md`+`tasks.md` (so a headless host or non-Claude operator still completes Plan) rather than adding a fail-closed dependency on the HTML. The renderer renders every plan in `plan-options.json`; it never silently truncates configured options.
 
 ## Forbidden Actions
 
-- Producing a plan when `assert-discovery-ready` has not passed, or improvising the missing discovery in place of routing to `wb-discover`.
-- Recording a feasibility or constraint claim from memory instead of a real acquisition check.
-- Marking any need "blocked" or "unknown" without a logged attempt in `.wannabuild/outputs/acquisition-log.json`.
+- Producing a plan before `assert-discovery-ready` passes, or improvising the missing discovery in place of routing to `wb-discover`.
+- Recording a feasibility or constraint claim from memory, or marking a need "blocked"/"unknown" without a logged attempt in `.wannabuild/outputs/acquisition-log.json`.
 - Choosing an architecture, dependency, data model, or risk-bearing direction unilaterally instead of presenting options-with-recommendation.
 - Leaving a slice with a placeholder verification step ("verify it works"), a stub, or a to-do standing in for a real check.
 - Crossing Plan → Implement on a vague acknowledgment, before the plan-completeness gate passes, or before `assert-plan-ready` succeeds.

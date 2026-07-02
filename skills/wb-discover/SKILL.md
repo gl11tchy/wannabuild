@@ -47,8 +47,8 @@ Resolve and record every item, in this order, before research (Flow step 3) begi
 
 - Ask one question at a time — never batch — and ask every question whose answer changes scope, design, acceptance, or success. Deferring such a question as a "later" detail is forbidden.
 - Propose a recommended answer with its reasoning for every question. The user confirms, redirects, or overrides — they never invent the answer from scratch.
-- Walk the decision tree depth-first: resolve each decision before asking the questions that depend on it.
-- If a factual question (what exists, how something is wired) can be answered by reading the codebase, read it instead of asking, cite what you found, and record the item as resolved. If the codebase only suggests what the user *wants* (a product or intent decision), state your inference as the recommended answer and ask the user to confirm or override — never substitute a code reading for an intent decision.
+- Walk the decision tree depth-first: resolve each decision before the questions that depend on it.
+- If a factual question (what exists, how something is wired) can be answered by reading the codebase, read it instead of asking, cite what you found, and record the item resolved. If the codebase only suggests what the user *wants* (a product or intent decision), state your inference as the recommended answer and ask the user to confirm or override — never substitute a code reading for an intent decision.
 - Within Discover, a short affirmative ("ok", "sure", "fine", "uh ok") to a single-recommendation question accepts that recommendation; advance to the next checklist item. Phase boundaries are different (see Flow step 7).
 - Multi-option questions never accept a short affirmative. Present each option with a one-line tradeoff, mark exactly one as the recommended default with its reasoning, and if the reply does not map to a specific option, restate the options and ask for the explicit choice.
 

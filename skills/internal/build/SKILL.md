@@ -10,17 +10,13 @@ Runtime gates fail closed. Specialist judgment stays advisory unless a gate or a
 
 WannaBuild is a spec-driven orchestration framework that guides work from idea to verified outcome using a compact public workflow backed by structured artifacts and specialist prompts. It supports the full loop from natural language and from any phase skill entrypoint.
 
-The four mandates in [references/doctrine.md](references/doctrine.md) govern this orchestrator and override any softer wording below: (1) discovery is mandatory and collaborative; (2) exhaust resources before declaring blocked — never silent-skip; (3) the full reviewer set runs every iteration and the integration gate is terminal with execution evidence; (4) hard-stop at every boundary for an explicit approval word, with a fixed pipeline that only varies in depth.
-
-This contract is written for a frontier-class executor: every rule below is stated once and is binding throughout the workflow; referenced contract files govern wherever this file is silent.
+The four mandates in [references/doctrine.md](references/doctrine.md) govern this orchestrator and override any softer wording below: (1) discovery is mandatory and collaborative; (2) exhaust resources before declaring blocked — never silent-skip; (3) the full reviewer set runs every iteration and the integration gate is terminal with execution evidence; (4) hard-stop at every boundary for an explicit approval word, with a fixed pipeline that only varies in depth. Every rule below is binding and stated once; referenced contract files govern wherever this file is silent.
 
 ## Public Workflow Model
 
 The user-facing flow is `Discover → Plan → Implement → Validate → QA → Summary`.
 
-Phase skills (`wb-discover`, `wb-plan`, `wb-build`, `wb-debug`, `wb-review`, `wb-qa`, `wb-ship`) enter or resume the same full loop at a specific public stage and continue to the next natural stage by default. Stop at one public step only when the user explicitly asks for "discovery only", "plan only", "do not implement", "QA only", or equivalent.
-
-Internally, the orchestrator uses finer-grained phases and artifacts to keep the workflow rigorous. Those phases are execution detail; the external experience stays compact.
+Phase skills (`wb-discover`, `wb-plan`, `wb-build`, `wb-debug`, `wb-review`, `wb-qa`, `wb-ship`) enter or resume the same full loop at a specific public stage and continue to the next natural stage by default. Stop at one public step only when the user explicitly asks for "discovery only", "plan only", "do not implement", "QA only", or equivalent. Internally the orchestrator uses finer-grained phases and artifacts for rigor; those are execution detail and the external experience stays compact.
 
 ## Workflow Start Indicator
 
@@ -151,7 +147,7 @@ Before spawning reviewers, read the latest checkpoint files in `.wannabuild/chec
 
 Reviews validate code against the specs, not just general quality.
 
-Every iteration runs the fixed full reviewer set (doctrine Mandate 3): `wb-security-reviewer`, `wb-performance-reviewer`, `wb-architecture-reviewer`, `wb-testing-reviewer`, `wb-code-simplifier`, `wb-integration-tester`. There is no "impacted-only" subset, no fast-track for tiny changes, and no reviewer self-selecting out — change size scales the depth of each reviewer's work, never the set. `assert-review-ready` requires a PASS from every one of them; `loop-state.active_reviewers` records what ran but never shrinks what is required. Each reviewer covers the entire changed surface and enumerates what it covered. Never withhold changed files from a reviewer to save context. When configured guardrail limits are hit, pause and ask — never silently drop reviewers.
+Every iteration runs the fixed full reviewer set (doctrine Mandate 3): `wb-security-reviewer`, `wb-performance-reviewer`, `wb-architecture-reviewer`, `wb-testing-reviewer`, `wb-code-simplifier`, `wb-integration-tester`. No "impacted-only" subset, no fast-track, no reviewer self-selecting out — change size scales each reviewer's depth, never the set. `assert-review-ready` requires a PASS from every one; `loop-state.active_reviewers` records what ran but never shrinks what is required. Each reviewer covers the entire changed surface and enumerates what it covered; never withhold changed files to save context. When configured guardrail limits are hit, pause and ask — never silently drop reviewers.
 
 Loop semantics:
 
@@ -213,9 +209,6 @@ mkdir -p .wannabuild/spec .wannabuild/outputs .wannabuild/checkpoints .wannabuil
 ```
 
 ## Phase Transitions
-
-Internal flow: `requirements → design → tasks → implement → review (loop until all pass) → ship → document`.
-Public flow: `discover → plan → implement → review → qa → summary`.
 
 ### Phase Prerequisites (No Skipping Core Gates)
 
