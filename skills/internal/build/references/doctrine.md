@@ -1,16 +1,12 @@
 # WannaBuild Doctrine
 
 The non-negotiable operating contract for every WannaBuild skill, agent, and runtime
-gate. Every other contract file in this repo inherits these four mandates. Where a
-phase skill or agent prompt is silent, this file governs. Where a runtime gate exists,
-the gate is authoritative and **fails closed** — prose may not override it, and an
-executor may not rationalize past it.
-
-These mandates exist because soft prose ("when possible", "if you can't", "optional",
-"add real signal", "impacted reviewers", "best effort") was rationalized past in
-practice: discovery got skipped, reviewers covered a fraction of the surface, and QA
-declared "missing env" and stopped. Each mandate below replaces a class of escape
-hatch with a fixed rule and machine-checkable evidence.
+gate. Every other contract file inherits these four mandates. Where a phase skill or
+agent prompt is silent, this file governs. Where a runtime gate exists, the gate is
+authoritative and **fails closed** — prose may not override it and an executor may not
+rationalize past it. Each mandate replaces a class of escape hatch (soft prose like
+"when possible", "optional", "best effort") with a fixed rule and machine-checkable
+evidence.
 
 ---
 

@@ -44,8 +44,8 @@ Validate by execution that the implemented behavior satisfies every acceptance c
 QA may NEVER record a blocker, "missing env", "no access", or "can't test" until it has exhausted real acquisition. For any resource the tests or flows need, you MUST first attempt to obtain it:
 
 - **Auto-acquire (no permission needed)** everything safe, local, and reversible: run the app locally; spin an ephemeral/local database branch (Supabase/Neon); drive the real UI with a browser (Chrome) or computer-use; read live docs via Context7; generate fixtures and seed data; stand up a preview/ephemeral environment (Railway/Vercel).
-- **Stop-and-ask** only for billable, outward-facing, or destructive acquisition: paid provisioning, deploys to shared environments, production data, external sends. Present the specific resource needed and why, as a single decision with options each carrying a recommended answer (e.g. "provide secret X (recommended)", "authorize provisioning resource Y", "defer this criterion and record residual risk"). Do not stall silently and do not auto-skip.
-- Every unmet need that remains after acquisition is exhausted MUST be logged in `.wannabuild/outputs/acquisition-log.json`, recording what was needed, which tools/connectors/CLIs were attempted, and the result. The `assert-acquisition-attempted` gate rejects any blocked or failed status with no logged attempt.
+- **Stop-and-ask** only for billable, outward-facing, or destructive acquisition (paid provisioning, deploys to shared environments, production data, external sends). Present it as a single decision with options each carrying a recommended answer (e.g. "provide secret X (recommended)", "authorize provisioning resource Y", "defer this criterion and record residual risk"). Do not stall silently and do not auto-skip.
+- Every unmet need remaining after acquisition is exhausted MUST be logged in `.wannabuild/outputs/acquisition-log.json` (what was needed, which tools/connectors/CLIs were attempted, the result). The `assert-acquisition-attempted` gate rejects any blocked or failed status with no logged attempt.
 
 ## Hard Gate: Integration Tests
 

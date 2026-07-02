@@ -10,72 +10,65 @@ description: Automatic repo-native WannaBuild full-loop workflow for natural "I 
 This prompt follows `docs/contract-standard.md`.
 Shared contract: purpose, inputs, process, hard gates, evidence, output, handoff, forbidden actions.
 This skill obeys the four mandates in `skills/internal/build/references/doctrine.md`: discovery is mandatory and collaborative, resources are exhausted before any blocked claim, gates cannot be rationalized away, and every phase boundary hard-stops for an explicit approval word.
-Runtime gates fail closed. Evidence is the default for any pass/fail claim — specialist judgment that affects a review verdict, QA outcome, or gate decision must be backed by it, not produced only when a gate names it.
+Runtime gates fail closed. Evidence is the default for any pass/fail claim — specialist judgment that affects a review verdict, QA outcome, or gate decision must be backed by it.
 
 Use this skill when the user wants WannaBuild itself, not generic coding help.
 
 ## Skill-First Dispatch
 
-Use WannaBuild skills automatically whenever they plausibly apply. Commands are optional shortcuts, not the source of truth: keep behavior in skills, let command files only route, and never require a command when intent is clear from natural language.
+Use WannaBuild skills automatically whenever they plausibly apply. Commands are optional shortcuts: keep behavior in skills, and never require a command when intent is clear from natural language.
 
-- Natural "I want to build/add/change/create..." prompts — and exploratory ideation like "I want to work on this some", "I was thinking of ideas", "let's brainstorm this", or "what should we add?" — are enough to start Discover automatically under `wannabuild`.
+- Natural "I want to build/add/change/create..." prompts — and exploratory ideation ("I want to work on this some", "let's brainstorm this", "what should we add?") — start Discover automatically under `wannabuild`.
 - Do not answer a matching natural-language request by explaining which command to run. Select the skill and begin the appropriate workflow.
-- Treat any explicit `wannabuild:*`, `wb-*`, or host UI WannaBuild skill invocation as a workflow entrypoint, not a one-turn command: start or resume the full loop at the invoked phase and preserve `.wannabuild/` state across turns until the workflow completes or the user explicitly exits or stops.
-- Use the smallest matching `wb-*` phase skill for focused discovery, planning, implementation, debugging, review, QA, or ship entry, then continue through the natural next phases. If multiple skills might apply, choose the minimal useful set and continue.
-- Stop at a single phase only when the user explicitly says "discovery only", "plan only", "do not implement", "QA only", "review only", or equivalent. For explicit phase-limited work, do only the requested step and keep exploratory work bounded to the decision at hand.
+- Treat any explicit `wannabuild:*`, `wb-*`, or host UI WannaBuild invocation as a workflow entrypoint, not a one-turn command: start or resume the full loop at the invoked phase and preserve `.wannabuild/` state across turns until the workflow completes or the user explicitly exits or stops.
+- Use the smallest matching `wb-*` phase skill for focused entry, then continue through the natural next phases; if multiple could apply, choose the minimal useful set.
+- Stop at a single phase only on an explicit limit ("discovery only", "plan only", "do not implement", "QA only", "review only", or equivalent); then do only the requested step.
 
-WannaBuild has one default surface — full-loop mode: Discover -> Plan -> Implement -> Validate -> QA -> Summary, entered via `wannabuild`, `wannabuild:*`, or any `wb-*` entrypoint. `wb-*` skills are phase entrypoints into that loop and behave as one-phase tools only under an explicit single-phase limit.
+WannaBuild has one default surface — full-loop mode: Discover -> Plan -> Implement -> Validate -> QA -> Summary. `wb-*` skills are phase entrypoints into that loop and behave as one-phase tools only under an explicit single-phase limit.
 
 ## Startup and Invocation Guard
 
-Keep startup text plain and brief. Do not emit machine-readable start or resume banners in user-visible output. If resuming from `.wannabuild/state.json`, say in ordinary prose that WannaBuild is resuming from the current phase. Do not ask the user to choose between Full, Light, or Spark — run the one standard full-loop workflow unless the user explicitly limits the request to one phase.
+Keep startup text plain and brief. Do not emit machine-readable start or resume banners in user-visible output; when resuming from `.wannabuild/state.json`, say so in ordinary prose. Do not offer Full/Light/Spark modes — run the one standard full-loop workflow unless the user explicitly limits the request to one phase.
 
-If the user invokes `/wannabuild` or `$wannabuild` with no concrete task, no stage intent, and no exploratory idea intent — or only asks what the workflow is — do not inspect the repo deeply, infer the task from git diff, branch state, or uncommitted changes, browse the web, edit files, or start planning or implementation. Respond with exactly this plain prompt and wait for the actual goal:
+If the user invokes `/wannabuild` or `$wannabuild` with no concrete task, no stage intent, and no exploratory idea — or only asks what the workflow is — do not inspect the repo deeply, infer the task from git state, browse the web, edit files, or start planning. Respond with exactly this plain prompt and wait for the actual goal:
 
 ```text
 Tell me what you want to build or change.
 ```
 
-Use this fallback only for empty or purely meta invocations. A rough goal, open-ended improvement prompt, or brainstorming prompt is actual work for Discover: start the discovery interview instead of asking the user to restate the goal.
-
-Never emit identical assistant messages back-to-back. If the command layer already emitted a startup note this turn, or a checkpoint question is awaiting an answer, wait instead of repeating; when repetition genuinely aids clarity, reword it.
+Use this fallback only for empty or purely meta invocations; a rough goal, open-ended improvement prompt, or brainstorming prompt is actual work for Discover. Never emit identical assistant messages back-to-back — if the command layer already emitted a startup note this turn, or a checkpoint question is awaiting an answer, wait rather than repeat.
 
 ## Workspace Behavior
 
-Use the current checkout for Discover, Plan, Validate, QA, Summary, and explicitly phase-limited work. Do not create an isolated workspace/worktree before discovery or planning.
+Use the current checkout for Discover, Plan, Validate, QA, Summary, and phase-limited work; do not create an isolated workspace before discovery or planning.
 
-Before implementation starts from an approved plan, choose the implementation workspace:
-
-1. Continue in the current checkout
-2. Create an isolated worktree under `.codex/worktrees/<repo>/...`
-
-Use an isolated worktree only when the user selects it, explicitly asks for isolation, requests parallel implementation, or the implementation risk justifies separation. If one is created, use `scripts/wannabuild-workspace.sh --json` when available, then continue inside the reported `workspace_path`.
+Before implementation starts from an approved plan, choose the implementation workspace: (1) continue in the current checkout, or (2) create an isolated worktree under `.codex/worktrees/<repo>/...`. Use a worktree only when the user selects it, asks for isolation or parallel implementation, or the implementation risk justifies separation. If created, use `scripts/wannabuild-workspace.sh --json` when available and continue inside the reported `workspace_path`.
 
 Initialize runtime artifacts in the active checkout before continuing:
 
 1. Run `scripts/wannabuild-session.sh init <project_root>`.
 2. Run `scripts/wannabuild-session.sh assert-workflow-active <project_root>`.
 
-If either command fails, stop and report the runtime failure. Do not continue with host-only planning, implementation, or workflow claims.
+If either fails, stop and report the runtime failure. Do not continue with host-only planning, implementation, or workflow claims.
 
 ## Workflow
 
 Run: Discover -> Plan -> Implement -> Validate -> QA -> Summary.
 
-In full-loop mode, Discover always runs an interview before any planning — even when the prompt looks detailed, even for a one-line change. There is no "detailed enough" or "trivial" exception. Discover cannot end until each of six dimensions is explicitly resolved with the user — vision, target audience, primary user flows, constraints, scope boundaries, and success signals — and only then may you stop and ask for the explicit approval word that hands off to Plan.
+In full-loop mode, Discover always runs an interview before planning — even for a detailed prompt or a one-line change; there is no "trivial" exception. Discover cannot end until six dimensions are explicitly resolved with the user — vision, target audience, primary user flows, constraints, scope boundaries, and success signals — after which you stop for the approval word that hands off to Plan.
 
-The interview is a Grill. It is mandatory — discovery cannot progress to research or planning without it — and it follows the `wb-discover` contract:
+The interview is a mandatory Grill following the `wb-discover` contract:
 
-- Ask one question at a time. Do not batch.
+- Ask one question at a time; never batch.
 - Propose a recommended answer with the reasoning for every question; the user confirms, redirects, or overrides — never invents the answer from scratch.
-- Walk the decision tree depth-first; resolve each decision before asking ones that depend on it.
-- If a question can be answered by exploring the codebase, explore instead of asking; cite what you found and move on.
-- A question is "single-recommendation" only when you offered exactly one recommended answer and no alternatives; anything presenting two or more choices is "multi-option" and requires an explicit selection. State which type each question is when you ask it.
+- Walk the decision tree depth-first; resolve each decision before its dependents.
+- If a question can be answered by exploring the codebase, explore instead of asking; cite what you found.
+- A question is "single-recommendation" only when you offered exactly one recommended answer and no alternatives; two or more choices make it "multi-option" and require an explicit selection. State which type each question is when you ask it.
 - Within Discover, short affirmatives ("ok", "sure", "fine") to a single-recommendation question accept that recommendation and advance; multi-option questions require an explicit choice. Phase boundaries always require an explicit approval word per Control Mode below, regardless of question shape.
 
-Discovery budget: while the Grill runs, keep inspection bounded and relevant to the stated task — a few high-signal reads, not broad repo spelunking. Do not anchor to unrelated in-flight diffs unless the user explicitly says the current diff is the task. If the task is still unclear, ask instead of continuing to infer.
+Keep discovery inspection bounded and relevant to the stated task — a few high-signal reads, not broad repo spelunking. Do not anchor to unrelated in-flight diffs unless the user explicitly says the current diff is the task. If the task is still unclear, ask instead of inferring.
 
-The Grill claim is never satisfied by asserting it ran — only by its record. Before crossing Discover -> Plan, verify a discovery record in `.wannabuild/outputs/` enumerates each dimension (vision, audience, flows, constraints, scope, success signals) with the user's confirmed answer, and that `.wannabuild/spec/requirements.md` carries an Acceptance Criteria section with at least one concrete, checkable criterion. Any unresolved dimension or missing criteria blocks the boundary, mirroring the fail-closed `assert-discovery-ready` gate.
+The Grill claim is satisfied only by its record, never by asserting it ran. Before crossing Discover -> Plan, verify a discovery record in `.wannabuild/outputs/` enumerates each dimension (vision, audience, flows, constraints, scope, success signals) with the user's confirmed answer, and that `.wannabuild/spec/requirements.md` carries an Acceptance Criteria section with at least one concrete, checkable criterion. Any unresolved dimension or missing criteria blocks the boundary, mirroring the fail-closed `assert-discovery-ready` gate.
 
 ## Defaults
 
@@ -86,9 +79,9 @@ The Grill claim is never satisfied by asserting it ran — only by its record. B
 
 ## Control Mode After Discover
 
-Default to guided mode (`control_mode: "guided"`): gate every transition — Discover -> Plan, Plan -> Implement, Implement -> Validate, Validate -> QA, QA -> Summary — and wait for explicit user approval before crossing. At each gate, present what the phase produced, state the next phase, and ask for approval. An explicit approval word — "go", "proceed", "approved", "continue", "next", "lgtm", "do it" — advances exactly one boundary; vague acknowledgments ("ok", "uh ok", "sounds good") never cross a boundary and are never permission to skip required phases. If the user invoked a `wb-*` phase skill, complete that phase, then stop at its boundary and ask before entering the next.
+Default to guided mode (`control_mode: "guided"`): gate every transition — Discover -> Plan, Plan -> Implement, Implement -> Validate, Validate -> QA, QA -> Summary — and wait for explicit user approval. At each gate, present what the phase produced, state the next phase, and ask for approval. An explicit approval word — "go", "proceed", "approved", "continue", "next", "lgtm", "do it" — advances exactly one boundary; vague acknowledgments ("ok", "uh ok", "sounds good") never cross a boundary and never permit skipping a phase. If the user invoked a `wb-*` phase skill, complete that phase, then stop at its boundary and ask before entering the next.
 
-Switch to `control_mode: "autonomous"` only when the user explicitly asks for autonomous or unattended execution. In autonomous mode, continue through every phase — including Validate and QA — without per-boundary approval, asking only when ambiguity changes product direction or scope, when an acquisition is billable, outward-facing, or destructive (paid provisioning, deploys, production data, external sends), or when merge/push/PR strategy is needed. Missing env, missing dependency, no access, or can't-test is never a reason to ask or stop until Resource Acquisition below has been exhausted and logged — and even then only the billable/outward-facing/destructive subset stops for the user.
+Switch to `control_mode: "autonomous"` only when the user explicitly asks for autonomous or unattended execution. Then continue through every phase — including Validate and QA — without per-boundary approval, asking only when ambiguity changes product direction or scope, when acquisition is billable/outward-facing/destructive (paid provisioning, deploys, production data, external sends), or when merge/push/PR strategy is needed. Missing env, missing dependency, no access, or can't-test is never a reason to ask or stop until Resource Acquisition below is exhausted and logged — and even then only the billable/outward-facing/destructive subset stops for the user.
 
 ## Resource Acquisition
 
@@ -103,34 +96,30 @@ Standard acquisition order:
 
 Auto-acquire — no permission needed — anything safe, local, and reversible: running the app, spinning ephemeral or local database branches, driving a real browser, reading live docs, generating fixtures, standing up preview environments. Stop and ask only for billable, outward-facing, or destructive acquisition — paid provisioning, deploys, production data, external sends, anything hard to reverse — presenting the specific resource you need and why.
 
-A blocker claim is valid only with proof you tried: record, per unmet need, what was needed, which tools/connectors/CLIs were attempted, and the result in `.wannabuild/outputs/acquisition-log.json`. The fail-closed `assert-acquisition-attempted` gate rejects any blocked or failed status that lacks that entry. Never mark work skipped or blocked without it.
+A blocker claim is valid only with proof you tried: record, per unmet need, what was needed, which tools/connectors/CLIs were attempted, and the result in `.wannabuild/outputs/acquisition-log.json`. The fail-closed `assert-acquisition-attempted` gate rejects any blocked or failed status that lacks that entry.
 
 ## Research
 
 After discovery, run the research bundle. Research is never zero: depth is proportionate — terse for trivial changes, thorough for features — but the check always runs and is always recorded.
 
-Run a research burst whenever any of these fires. They are deterministic triggers, not judgment calls:
+Run a research burst whenever any deterministic trigger fires:
 
 - the change touches an external dependency
 - the change uses an API not already exercised in this codebase
 - the change makes an architecture decision not already settled in the codebase
 - codebase reconnaissance for the changed surface is incomplete
 
-For any external dependency or API in scope, fetching live docs via Context7 (or the provider's MCP) is MANDATORY through Resource Acquisition — uncertainty is itself a trigger, not a reason to skip.
+For any external dependency or API in scope, fetching live docs via Context7 (or the provider's MCP) through Resource Acquisition is MANDATORY — uncertainty is itself a trigger, not a reason to skip.
 
-When a trigger fires: update stage to `research`, run a bounded burst with the smallest useful set of specialist agents — each assigned a distinct question, ownership area, capability tier, and reasoning effort; no fixed agent counts, no concrete model IDs — record why that shape was chosen, synthesize a concise research summary, then proceed to planning.
+When a trigger fires: update stage to `research`, run a bounded burst with the smallest useful set of specialist agents — each assigned a distinct question, ownership area, capability tier, and reasoning effort; no fixed agent counts, no concrete model IDs — record why that shape was chosen, synthesize a concise research summary, then proceed to planning. When no trigger fires: record the terse feasibility and failure-forecast check that ruled them out — never silently omit it — and move directly to planning, updating stage to `plan`.
 
-When no trigger fires: record the terse feasibility and failure-forecast check that ruled them out — never silently omit it — and move directly to planning, updating stage to `plan`.
-
-Research through auto-acquire channels (live docs, local recon, fixtures) proceeds without asking. Stop and ask only when research needs billable, outward-facing, or destructive acquisition, or when it materially changes scope or product direction — then present the options with a recommended answer and proceed once confirmed.
+Research through auto-acquire channels proceeds without asking. Stop and ask only when research needs billable, outward-facing, or destructive acquisition, or when it materially changes scope or product direction — then present the options with a recommended answer and proceed once confirmed.
 
 ## Implementation
 
 Implement only after Plan has completed or been invoked to completion, and only through the WannaBuild implementation path (`wb-build` and the implement contract) — never generic coding behavior.
 
-Default to the smallest shape that can implement the plan well; shape scales depth, never coverage. Use single-owner implementation when tasks are tightly coupled; use parallel agents only when slices are genuinely independent or separate expertise materially improves the outcome. When parallel, assign each agent concrete files, risks, acceptance criteria, or questions, and stop adding agents once ownership stops being distinct.
-
-Record why this execution shape was chosen, what each agent owns, the selected capability tier and reasoning effort, and the expected evidence and checkpoint paths.
+Default to the smallest shape that can implement the plan well; shape scales depth, never coverage. Use single-owner implementation when tasks are tightly coupled; use parallel agents only when slices are genuinely independent or separate expertise materially improves the outcome, assigning each concrete files, risks, acceptance criteria, or questions, and stop adding agents once ownership stops being distinct. Record why this execution shape was chosen, what each agent owns, the selected capability tier and reasoning effort, and the expected evidence and checkpoint paths.
 
 ## Validate
 

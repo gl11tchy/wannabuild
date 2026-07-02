@@ -18,26 +18,20 @@ Phase 4 of 7 in the WannaBuild SDD pipeline. The implementer works through the t
 | Implementer (default) | `wb-implementer` | Executes tasks from spec using the parent session model, writes code + integration tests, checkpoints |
 | Implementer (escalated) | `wb-implementer-escalated` | Same implementation role, but inherits parent model for high-complexity work and review-loop remediation |
 
-This phase runs single-owner or parallel implementation, selected by a fixed rule so the shape is reproducible run to run.
+Execution shape is selected by a fixed rule so it is reproducible run to run:
 
-- Run **parallel implementation ONLY** when `tasks.md` declares non-overlapping file/module write ownership per slice. If any two slices can write the same file or module, the choice is single-owner — there is no judgment call.
+- Run **parallel implementation ONLY** when `tasks.md` declares non-overlapping file/module write ownership per slice. If any two slices can write the same file or module, the choice is single-owner — not a judgment call.
 - Run **single-owner** in every other case (coupled work, shared write surface, or ownership not declared in `tasks.md`).
-- Set capability tier and reasoning effort from explicit signals, not feel: a task that touches auth, payments, migrations, money movement, or security boundaries → strong tier + high effort; a remediation iteration ≥ 2 → strong tier + high effort; otherwise standard tier + medium effort.
-- Do not hard-code concrete model IDs or fixed implementer counts.
+- Set capability tier and reasoning effort from explicit signals: a task touching auth, payments, migrations, money movement, or security boundaries → strong + high; a remediation iteration ≥ 2 → strong + high; otherwise standard + medium. Never hard-code concrete model IDs or fixed implementer counts.
 - Record the selected execution shape and the signal that drove tier/effort in `.wannabuild/decisions.md` and in each checkpoint.
 
-Advisor escalation assists the implementer on the fixed triggers listed under Handling Review Feedback (unclear fix path, conflicting reviewer findings, a fix that changes architecture or validation strategy, or risk of worsening on continued attempts) — it does not replace the implementer. The implementer remains the foreground executor with full tool ownership; the advisor is read-only and only provides bounded guidance, correction, risk assessment, or a stop signal. It may not call tools, edit files, run commands, or produce user-facing output.
+Advisor escalation assists the implementer on the fixed triggers in Handling Review Feedback; it does not replace the implementer. The implementer remains the foreground executor with full tool ownership. **The advisor is read-only: it provides bounded guidance, correction, risk assessment, or a stop signal, and may not call tools, edit files, run commands, or produce user-facing output.**
 
 ## Trigger Conditions
 
-**Explicit:**
+**Explicit:** `/wannabuild-implement` (auto-prefixed as plugin); "Let's build it" / "Start coding" / "Implement".
 
-- `/wannabuild-implement` (auto-prefixed when installed as plugin)
-- "Let's build it" / "Start coding" / "Implement"
-
-**Implicit (from orchestrator):**
-
-- Tasks phase completes → auto-transition to Implement
+**Implicit:** Tasks phase completes → auto-transition to Implement.
 
 ## Input
 
@@ -56,9 +50,7 @@ Advisor escalation assists the implementer on the fixed triggers listed under Ha
 }
 ```
 
-The implementer MUST read all three spec artifacts in full before writing any code.
-
-Before writing any code, run the hard discovery gate, the hard planning gate, and the artifact validator — in this order:
+The implementer MUST read all three spec artifacts in full before writing any code, then run the hard discovery gate, the hard planning gate, and the artifact validator, in this order:
 
 ```bash
 scripts/wannabuild-session.sh assert-discovery-ready .
@@ -66,16 +58,14 @@ scripts/wannabuild-session.sh assert-plan-ready .
 scripts/validate-wannabuild-artifacts.sh . implement
 ```
 
-`assert-discovery-ready` confirms discovery actually fired and `requirements.md` carries a user-validated **Acceptance Criteria** section with ≥1 concrete, checkable criterion. If it fails — or if requirements are marked assumed/unconfirmed, or contain no acceptance criteria — STOP and return to Discover/Plan. Do not implement against an unmeasurable or unconfirmed goal.
-
-Resolve every contract violation before proceeding; a runtime-unavailable gate result is a hard stop, not permission to proceed. If the planning gate fails, return to Plan; do not edit implementation files.
+`assert-discovery-ready` confirms discovery actually fired and `requirements.md` carries a user-validated **Acceptance Criteria** section with ≥1 concrete, checkable criterion. If it fails — or requirements are marked assumed/unconfirmed or carry no acceptance criteria — STOP and return to Discover/Plan; do not implement against an unmeasurable or unconfirmed goal. Resolve every contract violation before proceeding; a runtime-unavailable gate result is a hard stop. If the planning gate fails, return to Plan and do not edit implementation files.
 
 ## Execution Flow
 
 0. Pass `assert-discovery-ready` and `assert-plan-ready` (see Input). A failure here is a hard stop, not a degraded-mode proceed.
 1. Read `spec/requirements.md`, `spec/design.md`, and `spec/tasks.md` in full.
 2. Read the task plan's Delegation Guidance.
-3. Select implementation shape by the fixed rule in the Agent section: parallel only when `tasks.md` declares non-overlapping write ownership, single-owner otherwise; tier/effort from the explicit signals listed there.
+3. Select implementation shape by the fixed rule in the Agent section; tier/effort from the explicit signals there.
 4. Study existing code and local conventions.
 5. Implement in micro-steps. Each step ends with a real executed verification and a checkpoint — never a deferred or assumed result.
 6. Write checkpoints with bound evidence for each completed micro-step.
@@ -110,20 +100,16 @@ Use background implementers only when the host supports safe parallel editing an
 
 ## Integration Tests Are Non-Negotiable
 
-Every task with an "Integration Test" field MUST have corresponding test code. The implementer agent's prompt enforces this:
+Every task with an "Integration Test" field MUST have corresponding test code:
 
-- Write the integration test FIRST, before the feature code — for every such task, with no exceptions. The test defines "working" before the feature exists.
+- Write the integration test FIRST, before the feature code, for every such task, no exceptions. The test defines "working" before the feature exists and must fail before the feature code exists.
 - A task is NOT complete until: (a) its integration test exists in-repo; (b) it executed against the real acquired resource (live DB branch, running service, real endpoint) — mocks, stubs, fakes, or in-memory doubles for the integrated boundary are forbidden; and (c) the captured command, exit code, and full pass/fail output are written into the task's checkpoint.
-- If the resource the test needs is not present, acquire it via the ladder in "Resource Acquisition Is Mandatory" before writing the word "blocked." You may not defer or skip the test for a missing resource.
-- This is re-validated by `wb-integration-tester` (the terminal hard gate) in the Review phase; a PASS there requires the same execution evidence.
+- If the resource the test needs is not present, acquire it via the ladder in "Resource Acquisition Is Mandatory" before writing the word "blocked."
+- This is re-validated by `wb-integration-tester` (the terminal hard gate) in Review; a PASS there requires the same execution evidence.
 
 ## Checkpoint Format
 
-Each completed micro-step writes a checkpoint file at:
-
-- `.wannabuild/checkpoints/task-{N}-step-{M}.md`
-
-Checkpoint content MUST include:
+Each completed micro-step writes `.wannabuild/checkpoints/task-{N}-step-{M}.md` containing:
 
 - changed files
 - the exact verify command run, its exit code, and its real captured output (not an expected or assumed result)
@@ -134,26 +120,26 @@ Checkpoint content MUST include:
 
 For each task in `spec/tasks.md`:
 
-1. **Read the task** — understand files, deps, acceptance criteria, required tests
-2. **Check dependencies** — verify prerequisite tasks are complete
-3. **Study existing code** — read target files, match patterns and conventions
-4. **Execute micro-steps in order** — one micro-step at a time (`read step -> implement minimal change -> verify -> write checkpoint -> continue`)
-5. **Write the integration/acceptance test first** — derive expected behavior from the clarified acceptance criteria; the test must cover the task's acceptance criteria and must fail before the feature code exists. Test-first is mandatory for every task with an Integration Test field, not a preference.
-6. **Run tests against real acquired resources** — execute the test suite (new + existing) against the live DB branch, running service, or real endpoint. If a resource is missing, acquire it via the ladder in "Resource Acquisition Is Mandatory" first. Record the real command, exit code, and output. A test that did not actually execute is not a passing test.
+1. **Read the task** — files, deps, acceptance criteria, required tests.
+2. **Check dependencies** — verify prerequisite tasks are complete.
+3. **Study existing code** — read target files, match patterns and conventions.
+4. **Execute micro-steps in order** — one at a time (`read step -> implement minimal change -> verify -> write checkpoint -> continue`).
+5. **Write the integration/acceptance test first** — derive expected behavior from the clarified acceptance criteria; the test must cover the task's acceptance criteria and fail before the feature code exists. Mandatory for every task with an Integration Test field.
+6. **Run tests against real acquired resources** — execute the suite (new + existing) against the live DB branch, running service, or real endpoint; acquire missing resources via the ladder first. Record the real command, exit code, and output. A test that did not actually execute is not a passing test.
 7. **Write checkpoint evidence** — `.wannabuild/checkpoints/task-{N}-step-{M}.md`, with the captured command and output from step 6 bound in.
-8. **Report status** — mark a task complete only when every acceptance criterion has a passing executed test; record any spec divergence per the rule in Edge Cases (confirm with the user before diverging).
+8. **Report status** — mark a task complete only when every acceptance criterion has a passing executed test; record any spec divergence per Edge Cases (confirm with the user before diverging).
 
 ## Resource Acquisition Is Mandatory
 
-"Missing env", "no database", "no access", "can't run it", "no fixtures" are never grounds to skip a task, a test, or any obligation. They are grounds to OBTAIN the resource or ASK the user — never to silently drop work. Before you may write "blocked" or "unavailable" anywhere, you MUST exhaust this ladder in order and record each attempt:
+"Missing env", "no database", "no access", "can't run it", "no fixtures" are never grounds to skip a task, a test, or any obligation. They are grounds to OBTAIN the resource or ASK the user. Before you may write "blocked" or "unavailable" anywhere, you MUST exhaust this ladder in order and record each attempt:
 
 1. The relevant CLI (`supabase`, `railway`, `vercel`, `gh`, package managers, the project's own scripts).
-2. The matching MCP connector to provision a real resource — e.g. Supabase/Neon `create_branch` for an ephemeral DB branch, Railway `deploy`/`create_service`, Vercel `deploy_to_vercel` for a preview, Context7 for live library docs, a browser (Chrome) or computer-use to drive a real UI.
+2. The matching MCP connector to provision a real resource — Supabase/Neon `create_branch` for an ephemeral DB branch, Railway `deploy`/`create_service`, Vercel `deploy_to_vercel` for a preview, Context7 for live library docs, a browser (Chrome) or computer-use to drive a real UI.
 3. Generate fixtures/seed data, or stand up a local/ephemeral environment, when a connector cannot.
 
-Auto-acquire anything safe, local, and reversible without asking (run the app locally, spin an ephemeral DB branch, drive a real browser, generate fixtures, read live docs). STOP and ask the user ONLY for billable, outward-facing, or destructive acquisition (paid provisioning, deploys, production data, external sends).
+Auto-acquire anything safe, local, and reversible without asking. STOP and ask the user ONLY for billable, outward-facing, or destructive acquisition (paid provisioning, deploys, production data, external sends).
 
-Every blocker or "unavailable" claim requires an entry in `.wannabuild/outputs/acquisition-log.json` recording, per unmet need: what was needed, which CLIs/connectors/tools you attempted, and the exact error each returned. When asking the user, your message must enumerate every CLI, connector, and tool you tried and the error each returned. Run `scripts/wannabuild-session.sh assert-acquisition-attempted .` before reporting any blocker — it rejects a blocked status with no logged attempt.
+Every blocker or "unavailable" claim requires an entry in `.wannabuild/outputs/acquisition-log.json` recording, per unmet need: what was needed, which CLIs/connectors/tools you attempted, and the exact error each returned. When asking the user, enumerate every CLI, connector, and tool you tried and the error each returned. Run `scripts/wannabuild-session.sh assert-acquisition-attempted .` before reporting any blocker — it rejects a blocked status with no logged attempt.
 
 ## Handling Review Feedback
 
@@ -170,21 +156,21 @@ When the quality loop sends feedback (after a FAIL verdict), the implementer rec
 }
 ```
 
-The escalated implementer (`wb-implementer-escalated`) addresses each issue, runs tests again, and records checkpoint evidence per micro-step. Remediation MUST resolve every issue in the aggregated feedback — scope tightly to the listed feedback, but do not declare remediation complete until each issue has a corresponding fix plus a re-run, passing integration test recorded in a checkpoint. It does NOT skip integration test requirements — those are non-negotiable regardless of which iteration.
+The escalated implementer (`wb-implementer-escalated`) addresses each issue, runs tests again, and records checkpoint evidence per micro-step. Remediation MUST resolve every issue in the aggregated feedback — scope tightly to the listed feedback, but do not declare remediation complete until each issue has a corresponding fix plus a re-run, passing integration test recorded in a checkpoint. Integration test requirements are non-negotiable regardless of iteration.
 
-Use advisor escalation during remediation only when the fix path is unclear, reviewer findings conflict, the likely fix changes architecture or validation strategy, or continuing could worsen risk. The advisor must not call tools, edit files, run commands, or produce user-facing output. If the guidance changes implementation strategy, architecture, scope, or validation, record the decision in `.wannabuild/decisions.md` and, when useful, save a compact report under `.wannabuild/outputs/advisor/`.
+Use advisor escalation during remediation only when the fix path is unclear, reviewer findings conflict, the likely fix changes architecture or validation strategy, or continuing could worsen risk. The advisor stays read-only per the Agent section. If guidance changes implementation strategy, architecture, scope, or validation, record the decision in `.wannabuild/decisions.md` and, when useful, save a compact report under `.wannabuild/outputs/advisor/`.
 
 ## Coding Standards
 
 - **Follow existing patterns.** Match the codebase's style, naming, and structure.
-- **Implement the whole spec.** Implement every acceptance criterion and every error/edge case named in the spec. Do not add scope beyond the spec; do not omit anything the spec requires. No placeholders, stubs, mocks, fakes, or `to-do` markers left in place of required behavior on a delivered path.
+- **Implement the whole spec.** Every acceptance criterion and every error/edge case named in the spec; no scope beyond it. No placeholders, stubs, mocks, fakes, or `to-do` markers left in place of required behavior on a delivered path.
 - **Checkpoint every micro-step.**
 - **VCS commits during micro-steps are at the implementer's discretion, but a commit is mandatory before ship/PR creation.**
 - **Test as you go.** Run the full test suite against real acquired resources after each task and bind the captured output into the checkpoint.
 
 ## When to Collaborate vs. Proceed
 
-This contract is deterministic: the same situation produces the same behavior on every run. The implement phase runs autonomously to completion within the phase — it does not pause for "checkpoints" or stop early on test/remediation burden — but it collaborates on the decisions below.
+This contract is deterministic: the same situation produces the same behavior every run. The phase runs autonomously to completion within the phase — it does not pause for "checkpoints" or stop early on test/remediation burden — but it collaborates on the decisions below.
 
 **Stop and collaborate** — present 2-3 options, each with a recommended answer and its trade-offs, and wait for the user — when a choice:
 
@@ -193,13 +179,9 @@ This contract is deterministic: the same situation produces the same behavior on
 - affects security, cost, or money movement;
 - diverges from the design spec, or reveals a spec error (see Edge Cases — confirm the correction before diverging).
 
-**Proceed without asking** (and record the decision in the checkpoint or `.wannabuild/decisions.md`) when the choice is purely internal and spec-neutral:
+**Proceed without asking** (recording the decision in the checkpoint or `.wannabuild/decisions.md`) when the choice is purely internal and spec-neutral: naming, file layout, or local structure with no contract impact; a choice between approaches observably equivalent under the acceptance criteria; any mechanical step inside an already-approved task.
 
-- naming, file layout, or local code structure with no contract impact;
-- a choice between approaches that are observably equivalent under the acceptance criteria;
-- any mechanical step inside an already-approved task.
-
-A task that "seems impossible", "is larger than estimated", or appears "blocked" is NOT an ask trigger by itself — first exhaust the acquisition ladder and real execution attempts (see "Resource Acquisition Is Mandatory"), then ask only with the logged evidence of what you tried.
+A task that "seems impossible", "is larger than estimated", or appears "blocked" is NOT an ask trigger by itself — first exhaust the acquisition ladder and real execution attempts, then ask only with the logged evidence of what you tried.
 
 ## Output
 
@@ -226,7 +208,7 @@ And a final summary:
 
 ## State Update
 
-Merge into existing state.json (preserving `mode` and all other existing keys):
+Merge into existing state.json (write only these fields; preserve `mode` and all other existing keys):
 
 ```json
 {
@@ -261,19 +243,17 @@ Merge into existing state.json (preserving `mode` and all other existing keys):
 }
 ```
 
-Before handing off, rerun transition validation:
+Before handing off, rerun transition validation and only launch review agents when it passes:
 
 ```bash
 scripts/validate-wannabuild-artifacts.sh . review
 ```
 
-Only launch review agents when this passes.
-
 ## Edge Cases
 
-- **Task appears blocked by an external dependency:** You may NOT skip the task. Before writing the word "blocked" you MUST exhaust the acquisition ladder in "Resource Acquisition Is Mandatory" and log each attempt in `.wannabuild/outputs/acquisition-log.json`. Only after the ladder is fully exhausted and `assert-acquisition-attempted` passes may you stop and ask the user — and only for billable, outward-facing, or destructive acquisition, enumerating every CLI/connector/tool you tried and the error each returned. "Unavailable" / "missing" is not assertable without that logged evidence.
-- **Spec is wrong:** If implementation reveals a spec error, STOP, surface the error with 2-3 corrective options and a recommended answer, and confirm the correction with the user before diverging. Do not diverge-and-document on your own authority; record the confirmed decision in `.wannabuild/decisions.md`.
-- **Test infrastructure is missing:** Stand it up via the acquisition ladder (CLI → MCP connector → fixtures/ephemeral env) as part of the task that needs it, then write the test first. Missing infrastructure is never grounds to defer or skip the test.
+- **Task appears blocked by an external dependency:** You may NOT skip the task. Before writing "blocked" you MUST exhaust the acquisition ladder in "Resource Acquisition Is Mandatory" and log each attempt in `.wannabuild/outputs/acquisition-log.json`. Only after the ladder is exhausted and `assert-acquisition-attempted` passes may you stop and ask the user — and only for billable, outward-facing, or destructive acquisition, enumerating every CLI/connector/tool tried and the error each returned.
+- **Spec is wrong:** If implementation reveals a spec error, STOP, surface it with 2-3 corrective options and a recommended answer, and confirm the correction with the user before diverging. Do not diverge-and-document on your own authority; record the confirmed decision in `.wannabuild/decisions.md`.
+- **Test infrastructure is missing:** Stand it up via the acquisition ladder (CLI → MCP connector → fixtures/ephemeral env) as part of the task that needs it, then write the test first. Never grounds to defer or skip the test.
 - **Resuming after interruption:** Read `spec/tasks.md` for task statuses. Pick up from the first incomplete task.
 
 ## Quality Checklist
@@ -293,13 +273,7 @@ Each item requires bound evidence (an artifact path or captured command output).
 
 ## Contract Validation
 
-- If `design.md` is missing, STOP and return to Plan. Do not implement from `requirements + existing code patterns`. Record the gap and request the design artifact; do not proceed in a degraded mode.
-- Each completed micro-step must produce one checkpoint with:
-  - changed files
-  - the exact command run, its exit code, and its real captured output
-  - next pending step
+- If `design.md` is missing, STOP and return to Plan. Do not implement from `requirements + existing code patterns`; record the gap and request the design artifact.
+- Each completed micro-step must produce one checkpoint with: changed files; the exact command run, its exit code, and its real captured output; next pending step.
 - Any task with an `Integration Test` requirement must have a corresponding passing integration test — executed against a real acquired resource, not a mock or stub — in repo before it is marked complete.
-- Handoff to review must include:
-  - tasks completed count
-  - checksums or file list from latest checkpoints
-  - explicit test pass/fail counts
+- Handoff to review must include: tasks completed count; checksums or file list from latest checkpoints; explicit test pass/fail counts.

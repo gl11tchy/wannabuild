@@ -17,7 +17,7 @@ Skip this skill ONLY if a WannaBuild orchestrator or parent skill dispatched you
 
 ## The Rule
 
-Invoke the relevant WannaBuild skill BEFORE any response or action — including clarifying questions — whenever the user's request plausibly matches one. Even a 1% chance a skill applies means you MUST invoke it; this is not negotiable, and you cannot rationalize your way out of it. On invocation, announce "Using [skill] for [purpose]", mirror any checklist the skill carries with TodoWrite (one item per step), and follow the skill exactly. If, after invoking, the skill is genuinely inapplicable, state why and what you will do instead before proceeding — never silently drop the skill or no-op the workflow. Respond directly only when no skill could possibly apply.
+Invoke the relevant WannaBuild skill BEFORE any response or action — including clarifying questions — whenever the user's request plausibly matches one. Even a 1% chance a skill applies means you MUST invoke it. On invocation, announce "Using [skill] for [purpose]", mirror any checklist the skill carries with TodoWrite (one item per step), and follow the skill exactly. If, after invoking, the skill is genuinely inapplicable, state why and what you will do instead before proceeding — never silently drop the skill or no-op the workflow. Respond directly only when no skill could possibly apply.
 
 ## Instruction Priority
 
@@ -38,20 +38,7 @@ If `AGENTS.md` or `CLAUDE.md` says "discovery only" and a skill says "continue t
 
 ## Red Flags
 
-These thoughts mean STOP — you are rationalizing:
-
-| Thought | Reality |
-|---|---|
-| "This is just a simple question" | Questions are tasks. Check for skills. |
-| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
-| "I'll check git/files quickly" | Files lack conversation context. Check for skills. |
-| "This doesn't need a formal skill" | If a matching skill exists, use it. |
-| "I remember this skill" | Skills evolve. Read the current version. |
-| "The skill is overkill" | Simple things become complex. Use it. |
-| "I'll just do this one thing first" | Check BEFORE doing anything. |
-| "User said 'fix X' so just fix it" | "Fix X" doesn't mean skip Discover/Plan. |
-| "This is repo plumbing, not a feature" | If it changes code that ships, the workflow applies. |
-| "I know what they meant" | Knowing the concept ≠ running the skill. Invoke it. |
+These thoughts mean STOP — you are rationalizing your way out of a skill: "just a simple question", "let me explore first", "I'll check git/files quickly", "this doesn't need a formal skill", "the skill is overkill", "I'll just do this one thing first", "user said 'fix X' so just fix it", "this is repo plumbing, not a feature", "I remember this skill". If a matching skill exists, invoke it before doing anything — questions are tasks, files lack conversation context, repo plumbing that ships counts, "fix X" never means skip Discover/Plan, and skills evolve so read the current version.
 
 ## When WannaBuild Skills Apply
 
@@ -91,15 +78,7 @@ WannaBuild runs a vision-first workflow:
 5. **QA** — acceptance and integration behavior validated by execution
 6. **Summary** — verified handoff, commit, or PR
 
-Phase entrypoints — each enters the active loop, none runs in isolation by default:
-
-- `wb-discover` — clarify vision and requirements
-- `wb-plan` — produce design and task slices
-- `wb-build` — implement a concrete planned slice
-- `wb-debug` — reproduce, diagnose, fix, and verify a bug
-- `wb-review` — targeted review without fixing
-- `wb-qa` — acceptance and integration validation
-- `wb-ship` — prepare verified handoff, commit, or PR
+Phase entrypoints — each enters the active loop, none runs in isolation by default: `wb-discover` (clarify vision/requirements), `wb-plan` (design and task slices), `wb-build` (implement a planned slice), `wb-debug` (reproduce, diagnose, fix, verify a bug), `wb-review` (targeted review without fixing), `wb-qa` (acceptance and integration validation), `wb-ship` (verified handoff, commit, or PR).
 
 The full operating contract behind these phases is `skills/internal/build/references/doctrine.md`. Its four mandates govern this entry gate; the sections below are how they bind here.
 

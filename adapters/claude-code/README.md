@@ -68,9 +68,9 @@ Core contracts describe capability tiers only; this adapter maps them to current
 
 | Core capability tier | Claude model | Frontmatter value | Agents |
 |---|---|---|---|
-| Strong / high-reasoning | Fable 5 | `model: claude-fable-5` | architect, tech-advisor, risk-assessor, plan-options, implementer-escalated, integration-tester, security-reviewer, architecture-reviewer |
-| Standard | Opus 4.8 | `model: opus` | implementer, performance/testing reviewers, code-simplifier, discovery analysts, task-decomposer, dependency-mapper, pr-craftsman, ci-guardian |
-| Lightweight / fast | Haiku 4.5 | `model: haiku` | readme-updater, api-doc-generator, changelog-writer, scope-validator |
+| Strong / high-reasoning | Fable 5 | `model: claude-fable-5` | architect, tech-advisor, risk-assessor, plan-options, failure-forecast, implementer-escalated, integration-tester, security-reviewer, architecture-reviewer |
+| Standard | Opus 4.8 | `model: opus` | implementer, performance/testing reviewers, code-simplifier, discovery analysts (scope, feasibility, alternatives), ux-perspective, task-decomposer, dependency-mapper, pr-craftsman, ci-guardian |
+| Lightweight / fast | Sonnet 5 | `model: sonnet` | readme-updater, api-doc-generator, changelog-writer, scope-validator |
 
 The orchestrator and skills inherit the session model (run Claude Code on Fable 5 for the strongest orchestration). This mapping is adapter packaging: other hosts ignore the `model:` key, and the core contracts remain model-agnostic.
 
