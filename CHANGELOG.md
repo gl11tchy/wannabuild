@@ -8,6 +8,13 @@ Beginning with the next release, this file is maintained automatically by
 [release-please](https://github.com/googleapis/release-please) — do not edit
 the auto-generated sections by hand.
 
+## [2.9.0](https://github.com/gl11tchy/wannabuild/compare/v2.8.3...v2.9.0) (2026-07-02)
+
+
+### Features
+
+* optimize agents and contracts for Fable 5 and greater-intelligence models ([#93](https://github.com/gl11tchy/wannabuild/issues/93)) ([2454d1d](https://github.com/gl11tchy/wannabuild/commit/2454d1d77347df98f901ed98ea28aa037ff98929))
+
 ## [2.8.3](https://github.com/gl11tchy/wannabuild/compare/v2.8.2...v2.8.3) (2026-06-26)
 
 
