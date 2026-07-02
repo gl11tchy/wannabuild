@@ -4,9 +4,9 @@ WannaBuild runtime data in `.wannabuild/` is interpreted from these contracts. F
 
 ## Schema Sources
 
-- `schemas/state.schema.json`, `schemas/loop-state.schema.json`, `schemas/review-verdict.schema.json`
-- `schemas/checkpoint.schema.json`, `schemas/config.schema.json`, `schemas/workspace.schema.json`
-- `schemas/plan-options.schema.json`, `schemas/test-evidence.schema.json`, `schemas/acquisition-log.schema.json`
+- `../schemas/state.schema.json`, `../schemas/loop-state.schema.json`, `../schemas/review-verdict.schema.json`
+- `../schemas/checkpoint.schema.json`, `../schemas/config.schema.json`, `../schemas/workspace.schema.json`
+- `../schemas/plan-options.schema.json`, `../schemas/test-evidence.schema.json`, `../schemas/acquisition-log.schema.json`
 
 ## Discovery artifacts (Mandate 1)
 
@@ -53,7 +53,7 @@ Agents in `review` write to `.wannabuild/review/<agent>-iter-<N>.json`. Required
 
 ## Runtime-recorded test evidence
 
-`.wannabuild/review/wb-integration-tester-iter-<N>.evidence.json` (shape: `schemas/test-evidence.schema.json`) is written ONLY by `wb-runtime record-test-evidence` (or `hooks/wannabuild-route.py record-test-evidence` on installs without the binary). The recorder executes `config.integration_test_command` itself and records the command, exit code, output SHA-256 (full output in the sidecar `.evidence.log`), timing, a hash of the current spec files, and an HMAC computed with a machine-local key stored outside the project tree (`~/.wannabuild/evidence.key`).
+`.wannabuild/review/wb-integration-tester-iter-<N>.evidence.json` (shape: `../schemas/test-evidence.schema.json`) is written ONLY by `wb-runtime record-test-evidence` (or `hooks/wannabuild-route.py record-test-evidence` on installs without the binary). The recorder executes `config.integration_test_command` itself and records the command, exit code, output SHA-256 (full output in the sidecar `.evidence.log`), timing, a hash of the current spec files, and an HMAC computed with a machine-local key stored outside the project tree (`~/.wannabuild/evidence.key`).
 
 `assert-review-ready` and `assert-qa-ready` accept an integration PASS only when the matching record verifies: valid HMAC, `exit_code == 0`, `spec_hash` equal to the current spec, and `command` equal to the current configured test command. Agents and orchestrators never write this file by hand; a hand-written or edited record fails verification. `WB_EVIDENCE_MODE=fixture` skips this verification for committed example fixtures only, and every fixture-mode pass is loudly labeled in gate output and events.
 
