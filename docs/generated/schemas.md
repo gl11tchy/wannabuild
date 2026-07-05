@@ -33,6 +33,7 @@ Path: `skills/internal/build/schemas/config.schema.json`
 | `advisor_max_uses_per_phase` | integer | — |
 | `advisor_on_limit` | string | — |
 | `advisor_record_decisions` | boolean | — |
+| `agent_overrides` | object | — |
 | `auto_advance` | boolean | — |
 | `integration_test_command` | string | Shell command the runtime executes itself via `wb-runtime record-test-evidence` to produce signed integration evidence. Set during Plan. Review and QA gates reject integration PASS verdicts that lack a matching runtime-recorded record. |
 | `max_agent_runs_per_phase` | integer | — |
@@ -46,6 +47,7 @@ Path: `skills/internal/build/schemas/config.schema.json`
 | `review_context_scope` | string | — |
 | `review_rerun_policy` | string | — |
 | `skip_phases` | array | — |
+| `tier_overrides` | object | — |
 
 ## `WannaBuild loop-state.json`
 

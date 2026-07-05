@@ -123,6 +123,55 @@
       "type": "string",
       "minLength": 1,
       "description": "Shell command the runtime executes itself via `wb-runtime record-test-evidence` to produce signed integration evidence. Set during Plan. Review and QA gates reject integration PASS verdicts that lack a matching runtime-recorded record."
+    },
+    "tier_overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lightweight": {
+          "$ref": "#/$defs/tierBinding"
+        },
+        "standard": {
+          "$ref": "#/$defs/tierBinding"
+        },
+        "strong": {
+          "$ref": "#/$defs/tierBinding"
+        }
+      }
+    },
+    "agent_overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^wb-[a-z][a-z-]*$": {
+          "$ref": "#/$defs/tierBinding"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tierBinding": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "executor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "executor": {
+              "type": "string",
+              "enum": [
+                "codex"
+              ]
+            }
+          }
+        }
+      ]
     }
   }
 }

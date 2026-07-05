@@ -557,6 +557,42 @@ def validate_transition(state):
                 record_error(
                     f"loop-state.json status is {status!r}; ship/document transition should only run after approved review"
                 )
+
+
+def validate_tier_binding(value, source):
+    if isinstance(value, str):
+        if value:
+            return
+        record_error(f"{source} must be a non-empty string or executor binding")
+        return
+    if not isinstance(value, dict):
+        record_error(f"{source} must be a non-empty string or executor binding")
+        return
+    if set(value.keys()) != {"executor"}:
+        record_error(f"{source} must contain only executor")
+        return
+    if value.get("executor") != "codex":
+        record_error(f"{source}.executor invalid: {value.get('executor')!r}")
+
+
+def validate_binding_overrides(config, key, allowed_keys=None, key_pattern=None):
+    if key not in config:
+        return
+    value = config[key]
+    source = f"config.json.{key}"
+    if not isinstance(value, dict):
+        record_error(f"{source} must be an object")
+        return
+    for name, binding in value.items():
+        if allowed_keys is not None and name not in allowed_keys:
+            record_error(f"{source} invalid key: {name!r}")
+            continue
+        if key_pattern is not None and key_pattern.match(name) is None:
+            record_error(f"{source} invalid key: {name!r}")
+            continue
+        validate_tier_binding(binding, f"{source}.{name}")
+
+
 def validate_config(config):
     if config is None:
         return
@@ -623,6 +659,16 @@ def validate_config(config):
         val = config["integration_test_command"]
         if not isinstance(val, str) or not val.strip():
             record_error("config.json.integration_test_command must be a non-empty string")
+    validate_binding_overrides(
+        config,
+        "tier_overrides",
+        allowed_keys={"lightweight", "standard", "strong"},
+    )
+    validate_binding_overrides(
+        config,
+        "agent_overrides",
+        key_pattern=re.compile(r"^wb-[a-z][a-z-]*$"),
+    )
 
 
 def validate_workspace(workspace):

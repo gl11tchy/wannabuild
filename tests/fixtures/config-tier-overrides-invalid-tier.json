@@ -1,0 +1,5 @@
+{
+  "tier_overrides": {
+    "turbo": "host-turbo-model"
+  }
+}

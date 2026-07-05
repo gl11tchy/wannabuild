@@ -71,6 +71,7 @@ Optional configuration overriding workflow defaults. All keys, types, enums, and
 - `skip_phases`: may only contain non-core phases. Core gates (discover, plan, review, QA) cannot be skipped — the runtime gates block them regardless of this setting, even though the schema enum permits `review` as a value.
 - `adaptive_review_reruns` and `review_rerun_policy` are **deprecated and ignored**; effective behavior is always `full_set` (the full reviewer set runs every iteration), and `impacted_plus_integration` is not honored by `assert-review-ready` — regardless of the schema's legacy defaults.
 - `review_context_scope`: each reviewer always receives the full diff for the files it must cover; changed files are never withheld.
+- `tier_overrides` / `agent_overrides`: rebind execution only — never tier selection, specialist prompts, or output contracts. An agent override beats its tier override. Config resolution merges a user-level `~/.wannabuild/config.json` (same schema) with this file per key — the project value wins where both define a key; global keys the project is silent on still apply. The orchestrator resolves effective routing with `scripts/wannabuild-session.sh resolve-config <project_root>` before spawning specialists; an unreachable executor or malformed binding falls back loudly to the adapter default (recorded in `.wannabuild/decisions.md`) and never blocks. Executor tasks follow `references/executor-routing.md`.
 
 ## `.wannabuild/workspace.json`
 

@@ -95,6 +95,8 @@ Quality stays non-negotiable; model and reasoning spend are selected by task evi
 
 Escalation: use stronger capability up front when complexity, uncertainty, or blast radius is high; on review failure, escalate only the remediation slice that needs it; de-escalate when investigation proves a task simple; record the reason in `.wannabuild/decisions.md` or the relevant checkpoint.
 
+Routing overrides: before spawning phase specialists, run `scripts/wannabuild-session.sh resolve-config <project_root>` and apply the result — this is a binding step, not advisory. A resolved string binding is passed as the host's spawn-time model for that agent; a resolved `{"executor": "codex"}` binding routes the task through the executor work-order path in `references/executor-routing.md` instead of a host subagent. Record the resolved routing (and every fallback the resolver reports) in `.wannabuild/decisions.md` for the phase. Overrides rebind execution only: tier selection, specialist prompts, artifact paths, and the single-status-line return contract are unchanged. Absent config or an unreachable executor resolves to the host adapter default — loudly, never silently, and never as a blocker.
+
 ## Advisor Escalation
 
 Advisor escalation is a stateful workflow primitive — see `references/advisor-escalation.md` for trigger matrix, invocation contract, report schema, and runtime mapping. Default: enabled, max 3 uses/phase, pause-and-ask on limit.

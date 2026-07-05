@@ -1,0 +1,11 @@
+{
+  "tier_overrides": {
+    "lightweight": "host-light-model",
+    "standard": {
+      "executor": "codex"
+    }
+  },
+  "agent_overrides": {
+    "wb-review": "host-review-model"
+  }
+}

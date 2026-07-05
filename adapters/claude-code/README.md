@@ -74,6 +74,37 @@ Core contracts describe capability tiers only; this adapter maps them to current
 
 The orchestrator and skills inherit the session model (run Claude Code on Fable 5 for the strongest orchestration). This mapping is adapter packaging: other hosts ignore the `model:` key, and the core contracts remain model-agnostic.
 
+### Overriding the mapping
+
+The frontmatter defaults are upstream-owned — plugin updates replace them. Your
+routing preferences are user-owned: set `tier_overrides` and/or `agent_overrides`
+in `~/.wannabuild/config.json` (applies to every project) or a project's
+`.wannabuild/config.json` (wins per key over the global file), and they survive
+every update. Each value is a model name string, or `{"executor": "codex"}` to
+route that tier/agent's tasks through the Codex CLI as a work order (see
+`skills/internal/build/references/executor-routing.md`; executor runs bill to
+your Codex account). An agent override beats its tier override. Example — send
+bulk implementation to Codex everywhere, and pin docs agents to Haiku in one
+cost-sensitive project:
+
+In `~/.wannabuild/config.json`:
+
+```json
+{ "agent_overrides": { "wb-implementer": { "executor": "codex" } } }
+```
+
+In `<project>/.wannabuild/config.json`:
+
+```json
+{ "tier_overrides": { "lightweight": "haiku" } }
+```
+
+The orchestrator resolves effective routing with
+`scripts/wannabuild-session.sh resolve-config <project_root>` before spawning
+specialists; the output shows each binding's source (`global`/`project`). If a
+configured executor is not on `PATH`, the affected tasks fall back loudly to
+the frontmatter default and the workflow continues.
+
 For a full getting-started walkthrough, see [.claude/INSTALL.md](../../.claude/INSTALL.md).
 
 ## What's Installed

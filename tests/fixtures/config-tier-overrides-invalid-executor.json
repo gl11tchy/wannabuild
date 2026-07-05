@@ -1,0 +1,7 @@
+{
+  "tier_overrides": {
+    "standard": {
+      "executor": "gpt5"
+    }
+  }
+}

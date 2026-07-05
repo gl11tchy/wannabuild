@@ -57,6 +57,7 @@ Provides:
 - full loop via `$wannabuild`; phase entry via phase-specific prompts
 - model-agnostic advisor escalation via read-only advisor equivalent when available
 - host mapping from core capability tiers to available models/reasoning controls
+- same `tier_overrides`/`agent_overrides` config resolution as every host (`scripts/wannabuild-session.sh resolve-config`); string bindings map to Codex-available models, and `executor: codex` is a no-op rebind when Codex is already the host
 
 ### Cursor
 
@@ -84,7 +85,7 @@ Provides:
 - Getting-started: `.claude/INSTALL.md`
 - Full adapter guide: `adapters/claude-code/README.md`
 - read-only advisor subagent fallback; Claude API adapters may map to native `advisor_20260301`
-- host mapping from core capability tiers to current Claude models via agent frontmatter: strong → Fable 5 (`claude-fable-5`), standard → Opus 4.8 (`opus`), lightweight → Sonnet 5 (`sonnet`); see `adapters/claude-code/README.md`
+- host mapping from core capability tiers to current Claude models via agent frontmatter: strong → Fable 5 (`claude-fable-5`), standard → Opus 4.8 (`opus`), lightweight → Sonnet 5 (`sonnet`); user-rebindable per tier or agent via `tier_overrides`/`agent_overrides` config (global `~/.wannabuild/config.json` merged with project config, project wins); see `adapters/claude-code/README.md`
 
 ## Capability Table
 
@@ -105,7 +106,7 @@ Provides:
 | Repo-only usage | Yes | Yes | Yes | Yes |
 | Getting-started doc | No | Yes | No | Yes |
 | Advisor escalation | State/report contract | Read-only advisor equivalent | Prompt/report fallback | Read-only subagent or native Claude API advisor |
-| Capability tier mapping | Tier/effort contract | Host mapped | Prompt/report fallback | Agent frontmatter: `claude-fable-5`/`opus`/`sonnet` |
+| Capability tier mapping | Tier/effort contract | Host mapped | Prompt/report fallback | Agent frontmatter: `claude-fable-5`/`opus`/`sonnet` + config `tier_overrides`/`agent_overrides` |
 
 ## Rule
 
