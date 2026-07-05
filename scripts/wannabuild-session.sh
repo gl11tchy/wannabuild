@@ -16,6 +16,7 @@ Commands:
   assert-discovery-ready <project_root>
   assert-plan-ready <project_root>
   assert-acquisition-attempted <project_root>
+  resolve-config <project_root> [agent ...]
 
 Stages:
   discover
@@ -120,13 +121,17 @@ if [[ "$command" == "init" || "$command" == "assert-plan-ready" || "$command" ==
   exit "$runtime_status"
 fi
 
-python3 - "$command" "$project_root" "$state_file" "${3:-}" "${4:-}" <<'PY'
+python3 - "$command" "$project_root" "$state_file" "${@:3}" <<'PY'
 import json
+import os
+import shutil
 from pathlib import Path
 import sys
 from datetime import datetime, timezone
 
-command, project_root, state_file, arg1, arg2 = sys.argv[1:]
+command, project_root, state_file, *command_args = sys.argv[1:]
+arg1 = command_args[0] if len(command_args) > 0 else ""
+arg2 = command_args[1] if len(command_args) > 1 else ""
 stages = {
     "discover",
     "research",
@@ -151,6 +156,88 @@ def load_state():
 def write_state(state):
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+def load_optional_config(path, label):
+    config_path = Path(path)
+    if not config_path.is_file():
+        return {}
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"WARNING: ignoring {label} config {config_path}: {exc}", file=sys.stderr)
+        return {}
+    if not isinstance(data, dict):
+        print(f"WARNING: ignoring {label} config {config_path}: expected JSON object", file=sys.stderr)
+        return {}
+    return data
+
+def override_items(config, key):
+    value = config.get(key)
+    if isinstance(value, dict):
+        return value
+    return {}
+
+def merged_overrides(global_config, project_config, key):
+    merged = {}
+    sources = {}
+    for name, binding in override_items(global_config, key).items():
+        merged[name] = binding
+        sources[name] = "global"
+    for name, binding in override_items(project_config, key).items():
+        merged[name] = binding
+        sources[name] = "project"
+    return merged, sources
+
+def resolve_binding(scope, name, binding, executors, fallbacks):
+    if isinstance(binding, dict) and binding.get("executor") == "codex":
+        reachable = shutil.which("codex") is not None
+        executors["codex"] = {"reachable": reachable}
+        if not reachable:
+            print(
+                f"WARNING: executor 'codex' not found on PATH; {name} falls back to adapter default",
+                file=sys.stderr,
+            )
+            fallbacks.append({
+                "scope": scope,
+                "name": name,
+                "executor": "codex",
+                "reason": "executor not found on PATH",
+            })
+            return {"fallback": "default"}
+    return binding
+
+def resolve_config():
+    global_path = os.environ.get("WB_GLOBAL_CONFIG")
+    if not global_path:
+        global_path = str(Path.home() / ".wannabuild" / "config.json")
+    project_path = str(Path(project_root) / ".wannabuild" / "config.json")
+    global_config = load_optional_config(global_path, "global")
+    project_config = load_optional_config(project_path, "project")
+    tier_overrides, tier_sources = merged_overrides(global_config, project_config, "tier_overrides")
+    agent_overrides, agent_sources = merged_overrides(global_config, project_config, "agent_overrides")
+    agent_filter = set(command_args)
+    tiers = {}
+    agents = {}
+    executors = {}
+    fallbacks = []
+    for name in sorted(tier_overrides):
+        tiers[name] = {
+            "binding": resolve_binding("tier", name, tier_overrides[name], executors, fallbacks),
+            "source": tier_sources[name],
+        }
+    for name in sorted(agent_overrides):
+        if agent_filter and name not in agent_filter:
+            continue
+        agents[name] = {
+            "binding": resolve_binding("agent", name, agent_overrides[name], executors, fallbacks),
+            "source": agent_sources[name],
+        }
+    print(json.dumps({
+        "tiers": tiers,
+        "agents": agents,
+        "executors": executors,
+        "fallbacks": fallbacks,
+    }, indent=2))
 
 if command == "init":
     ts = now()
@@ -214,6 +301,8 @@ elif command == "assert-stage":
     if actual != expected:
         raise SystemExit(f"Expected stage {expected!r}, got {actual!r}")
     print(f"Stage OK: {actual}")
+elif command == "resolve-config":
+    resolve_config()
 else:
     raise SystemExit(f"Unknown command: {command}")
 PY

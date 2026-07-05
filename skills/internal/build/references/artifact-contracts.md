@@ -233,6 +233,15 @@ ensures it before recording evidence.
 - `advisor_context_scope` (`spec_plus_targeted_repo_summary` | `spec_only` | `full_repo`)
 - `advisor_record_decisions` (boolean, default true)
 - `advisor_on_limit` (`pause-and-ask` | `error` | `strict-block`)
+- `tier_overrides` (object, optional): rebinds a capability tier (`lightweight` | `standard` | `strong`) for this host. Each value is either a non-empty string (a host model name, passed at spawn time) or `{"executor": "codex"}` (routes matching tasks through `references/executor-routing.md`). Rebinds execution only — never tier selection, prompts, or output contracts.
+- `agent_overrides` (object, optional): same value shape as `tier_overrides`, keyed by agent name (`wb-*`). Takes precedence over the agent's tier override.
+
+Config resolution: a user-level `~/.wannabuild/config.json` (same schema) merges
+with this file per key — the project value wins where both define a key; global
+keys the project is silent on still apply. The orchestrator resolves effective
+routing with `scripts/wannabuild-session.sh resolve-config <project_root>`
+before spawning specialists; an unreachable executor falls back loudly to the
+adapter default (recorded in `.wannabuild/decisions.md`) and never blocks.
 
 Schema: `skills/internal/build/schemas/config.schema.json`
 

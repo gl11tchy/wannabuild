@@ -68,11 +68,40 @@ Core contracts describe capability tiers only; this adapter maps them to current
 
 | Core capability tier | Claude model | Frontmatter value | Agents |
 |---|---|---|---|
-| Strong / high-reasoning | Fable 5 | `model: claude-fable-5` | architect, tech-advisor, risk-assessor, plan-options, implementer-escalated, integration-tester, security-reviewer, architecture-reviewer |
-| Standard | Opus 4.8 | `model: opus` | implementer, performance/testing reviewers, code-simplifier, discovery analysts, task-decomposer, dependency-mapper, pr-craftsman, ci-guardian |
-| Lightweight / fast | Haiku 4.5 | `model: haiku` | readme-updater, api-doc-generator, changelog-writer, scope-validator |
+| Strong / high-reasoning | Fable 5 | `model: claude-fable-5` | architect, tech-advisor, risk-assessor, plan-options, implementer-escalated, security-reviewer, architecture-reviewer |
+| Standard | Opus 4.8 | `model: opus` | implementer, integration-tester, performance/testing reviewers, code-simplifier, discovery analysts, task-decomposer, dependency-mapper, pr-craftsman, ci-guardian |
+| Lightweight / fast | Sonnet 5 | `model: sonnet` | readme-updater, api-doc-generator, changelog-writer, scope-validator |
 
 The orchestrator and skills inherit the session model (run Claude Code on Fable 5 for the strongest orchestration). This mapping is adapter packaging: other hosts ignore the `model:` key, and the core contracts remain model-agnostic.
+
+### Overriding the mapping
+
+The frontmatter defaults are upstream-owned — plugin updates replace them. Your
+routing preferences are user-owned: set `tier_overrides` and/or `agent_overrides`
+in `~/.wannabuild/config.json` (applies to every project) or a project's
+`.wannabuild/config.json` (wins per key over the global file), and they survive
+every update. Each value is a model name string, or `{"executor": "codex"}` to
+route that tier/agent's tasks through the Codex CLI as a work order (see
+`skills/internal/build/references/executor-routing.md`; executor runs bill to
+your Codex account). An agent override beats its tier override. Example — send
+bulk implementation to Codex everywhere, and pin docs agents to Haiku in one
+cost-sensitive project:
+
+```json
+// ~/.wannabuild/config.json
+{ "agent_overrides": { "wb-implementer": { "executor": "codex" } } }
+```
+
+```json
+// <project>/.wannabuild/config.json
+{ "tier_overrides": { "lightweight": "haiku" } }
+```
+
+The orchestrator resolves effective routing with
+`scripts/wannabuild-session.sh resolve-config <project_root>` before spawning
+specialists; the output shows each binding's source (`global`/`project`). If a
+configured executor is not on `PATH`, the affected tasks fall back loudly to
+the frontmatter default and the workflow continues.
 
 For a full getting-started walkthrough, see [.claude/INSTALL.md](../../.claude/INSTALL.md).
 
