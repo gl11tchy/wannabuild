@@ -16,11 +16,11 @@ Contract standard: docs/contract-standard.md
 | `wb-ci-guardian` | opus | Monitors CI pipeline and ensures all checks pass for WannaBuild ship phase. Verifies integration tests pass in CI before allowing merge. |
 | `wb-code-simplifier` | opus | Reviews code for unnecessary complexity in WannaBuild review phase. Identifies over-engineering, dead code, and opportunities to simplify. |
 | `wb-dependency-mapper` | opus | Maps task dependencies for WannaBuild tasks phase. Identifies blocking relationships, critical path, and parallelization opportunities. |
-| `wb-failure-forecast` | opus | Runs a pre-mortem-style Failure Forecast during WannaBuild discovery. Assumes the project failed, identifies likely causes, warning signs, mitigations, and qualifying questions. |
+| `wb-failure-forecast` | claude-fable-5 | Runs a pre-mortem-style Failure Forecast during WannaBuild discovery. Assumes the project failed, identifies likely causes, warning signs, mitigations, and qualifying questions. |
 | `wb-feasibility-analyst` | opus | Researches feasibility during WannaBuild discovery. Assesses implementation path, dependencies, unknowns, constraints, complexity, and effort risk before Plan. |
 | `wb-implementer-escalated` | claude-fable-5 | Escalation implementer for WannaBuild review loops. Same implementation standards as wb-implementer, but inherits parent model for higher-complexity fixes and post-review remediation. |
 | `wb-implementer` | opus | Implements code from the task spec for WannaBuild implement phase. Writes feature code and integration tests via micro-step execution with checkpoint evidence. |
-| `wb-integration-tester` | opus | Validates integration test completeness and quality in WannaBuild review phase. Maps acceptance criteria to tests, runs the test suite, and hard-gates on missing integration tests. This agent's FAIL verdict blocks shipping. |
+| `wb-integration-tester` | claude-fable-5 | Validates integration test completeness and quality in WannaBuild review phase. Maps acceptance criteria to tests, runs the test suite, and hard-gates on missing integration tests. This agent's FAIL verdict blocks shipping. |
 | `wb-performance-reviewer` | opus | Reviews code for performance issues in WannaBuild review phase. Identifies N+1 queries, memory leaks, unnecessary re-renders, and scalability concerns. |
 | `wb-plan-options` | claude-fable-5 | Generates N adversarial planned implementations for the WannaBuild Plan phase as schema-valid plan-options data: distinct stances, a red-team critique per plan, and one recommended choice. |
 | `wb-pr-craftsman` | opus | Creates well-structured pull requests for WannaBuild ship phase. Writes PR titles, descriptions, and ensures branch is ready for review. |

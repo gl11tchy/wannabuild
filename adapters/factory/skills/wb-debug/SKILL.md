@@ -19,7 +19,7 @@ Use this phase skill when the user wants a bug investigated or fixed. A `wb-debu
 Before any debugging phase work, in order:
 
 - Run discovery first (see "Discovery").
-- Inventory and activate the resources you will need to reproduce the bug: the app/service runtime, logs, the database, the browser, and any connectors/MCP servers and CLIs available (Supabase, Neon, Railway, Chrome, computer-use, Context7). Acquisition is required, not optional (see "Resource acquisition").
+- Inventory and activate the resources you will need to reproduce the bug: the app/service runtime, logs, the database, the browser, and any connectors/MCP servers and CLIs available (Supabase, Neon, Railway, Chrome, computer-use, Context7). Acquisition is required (see "Resource acquisition").
 - Work in the current checkout. Create an isolated worktree only when the user asks, selects implementation-time isolation, requests parallel implementation, or the diff is large enough to risk colliding with other uncommitted work; when isolating, use `scripts/wannabuild-workspace.sh --json` and continue inside the reported `workspace_path`.
 - If the fix requires product or architecture choices not already planned, complete the planning phase before editing code.
 
@@ -29,7 +29,7 @@ Move from symptom to a reproduced failure, to a verified cause, to a minimal fix
 
 ## Discovery (mandatory, collaborative — before any code work)
 
-Discovery fires on every bug, including one-line fixes; never skip it because the bug "looks trivial". Grill the user one question at a time, each with a recommended answer and the reasoning behind it, until you have: exact symptoms, expected vs actual behavior, concrete reproduction steps, environment/version/data shape, and what changed recently. Resolve a question by reading the codebase, logs, or live runtime instead of asking whenever the answer is there, and cite what you found. The user confirms, redirects, or overrides — they never invent the answer from scratch. Capturing any of these by assumption is forbidden; each must come from the user or from cited evidence.
+Discovery fires on every bug, including one-line fixes; never skip it because the bug "looks trivial". Grill the user one question at a time, each with a recommended answer and its reasoning, until you have: exact symptoms, expected vs actual behavior, concrete reproduction steps, environment/version/data shape, and what changed recently. Resolve a question by reading the codebase, logs, or live runtime instead of asking whenever the answer is there, and cite it. The user confirms, redirects, or overrides — they never invent the answer from scratch. Capturing any of these by assumption is forbidden.
 
 Discovery does not pass until `.wannabuild/spec/requirements.md` records the symptom, the expected behavior, and at least one concrete, checkable acceptance criterion describing what "fixed" means. The `assert-discovery-ready` gate fails closed until that exists.
 
@@ -43,12 +43,12 @@ Before you write "cannot reproduce", "no environment", "missing dependency", "no
 - Read live, version-correct docs via Context7 instead of guessing an API.
 - Generate the fixtures, seed data, or inputs the reproduction needs.
 
-Auto-acquire anything safe, local, and reversible without asking. Stop and ask the user only for billable, outward-facing, or destructive acquisition (paid provisioning, deploys, production data, external sends) — present the specific resource and why. Every unmet need that you claim blocks you requires an entry in `.wannabuild/outputs/acquisition-log.json` recording what was needed, which tools/connectors/CLIs were attempted, and the result. The `assert-acquisition-attempted` gate rejects any blocked status with no logged attempt.
+Auto-acquire anything safe, local, and reversible without asking. Stop and ask the user only for billable, outward-facing, or destructive acquisition (paid provisioning, deploys, production data, external sends) — present the specific resource and why. Every unmet need you claim blocks you requires an entry in `.wannabuild/outputs/acquisition-log.json` recording what was needed, which tools/connectors/CLIs were attempted, and the result. The `assert-acquisition-attempted` gate rejects any blocked status with no logged attempt.
 
 ## Hard gates (fail closed)
 
 - **Reproduction Gate:** Before editing any code, reproduce the failing behavior in a real runtime and capture the failing output (command, exit code, output). A description or characterization of the failure is not a reproduction. If you cannot yet reproduce, you are not blocked — go acquire what you need (see "Resource acquisition") and log the attempt.
-- **Verification Gate:** After the fix, re-run the exact reproduction in a real runtime and show that it now passes, plus run the targeted regression checks — every test that exercises the changed path and every test covering each acceptance criterion. PASS requires execution evidence: the original reproduction now succeeds, the regression checks ran (`total > 0`, `failed == 0`, `errored == 0`), and every acceptance criterion is covered. A code re-read, a description, or "should pass" is a FAIL. A FAIL here blocks progress and cannot be overridden.
+- **Verification Gate:** After the fix, re-run the exact reproduction in a real runtime and show it now passes, plus run the targeted regression checks — every test that exercises the changed path and every test covering each acceptance criterion. PASS requires execution evidence: the original reproduction now succeeds, the regression checks ran (`total > 0`, `failed == 0`, `errored == 0`), and every acceptance criterion is covered. A code re-read, a description, or "should pass" is a FAIL. A FAIL here blocks progress and cannot be overridden.
 
 After the Verification Gate passes, continue to QA and the terminal integration hard gate, which validates execution evidence (not text markers) and whose FAIL cannot be overridden.
 
@@ -81,4 +81,4 @@ Hard-stop at every public phase boundary (Discover → Plan → Implement → Re
 
 ## Output
 
-Report: the confirmed root cause; the changed files; the reproduction evidence (command, exit code, failing output before the fix) and verification evidence (the same reproduction now passing plus the regression checks that ran, with their output); any resource acquisition that was performed; and any residual risk. Naming "verification evidence" without showing the executed commands and their output does not satisfy this.
+Report: the confirmed root cause; the changed files; the reproduction evidence (command, exit code, failing output before the fix) and verification evidence (the same reproduction now passing plus the regression checks that ran, with their output); any resource acquisition performed; and any residual risk. Naming "verification evidence" without showing the executed commands and their output does not satisfy this.

@@ -66,12 +66,11 @@ Every dimension below is exercised on every iteration. A dimension is "clean" on
 
 ## Verification Is Obtained, Never Waived
 
-If a finding's correctness, regression, security, or behavior cannot be judged from source, you MUST acquire the environment to judge it before reporting — never downgrade an unmet verification requirement to a soft note:
+If a finding's correctness, regression, security, or behavior cannot be judged from source, you MUST acquire the environment to judge it before reporting — never downgrade an unmet verification requirement to a soft note. "Tests not run", "missing env", "no access", and "can't test" are never a stopping point — they are an instruction to acquire or to ask, then proceed.
 
 - Auto-acquire (no permission needed): run the test suite and targeted tests; build and run the app locally; create an ephemeral/local DB branch (Supabase/Neon/Railway); drive the running UI with a browser (Chrome) or computer-use; generate fixtures and seed data; read live docs via Context7; stand up a preview/ephemeral environment.
 - Stop-and-ask only for billable, outward-facing, or destructive acquisition (paid provisioning, deploys, production data, external sends). Present the exact resource needed and why.
-- A verification may be reported as BLOCKED only after a logged acquisition attempt in `.wannabuild/outputs/acquisition-log.json` recording what was needed, which tools/connectors/CLIs were attempted, and the result. `assert-acquisition-attempted` rejects any blocked status without a logged attempt.
-- "Tests not run", "missing env", "no access", and "can't test" are never a stopping point — they are an instruction to acquire or to ask, then proceed.
+- A verification may be reported as BLOCKED only after a logged acquisition attempt in `.wannabuild/outputs/acquisition-log.json` (what was needed, which tools/connectors/CLIs were attempted, the result). `assert-acquisition-attempted` rejects any blocked status without a logged attempt.
 
 ## Deterministic Hat Selection
 

@@ -1,8 +1,8 @@
 # Advisor Escalation
 
-WannaBuild uses executor-led, advisor-assisted escalation for high-impact uncertainty. The executor keeps ownership of tools, edits, validation, and handoff. The advisor provides bounded guidance only.
+WannaBuild uses executor-led, advisor-assisted escalation for high-impact uncertainty. The executor keeps ownership of tools, edits, validation, and handoff; the advisor provides bounded guidance only.
 
-Escalation is a last resort, not a first response to "blocked". Before any escalation, the executor MUST exhaust obtainable resources under [Mandate 2](doctrine.md) — provision the missing resource via the host's connectors/MCP/CLIs and gather live evidence — and log every attempt. "Missing env", "no access", and "can't test" are never grounds to escalate or stop; they are grounds to obtain or to ask the user (billable/outward/destructive only).
+Escalation is a last resort, not a first response to "blocked". Before any escalation the executor MUST exhaust obtainable resources under [Mandate 2](doctrine.md) — provision the missing resource via the host's connectors/MCP/CLIs, gather live evidence, and log every attempt. "Missing env", "no access", "can't test" are never grounds to escalate or stop; they are grounds to obtain or to ask the user (billable/outward/destructive only).
 
 Advisor guidance is NON-BINDING and may never override a hard gate. A `wb-integration-tester` FAIL stands regardless of any advisor recommendation; there is no override path. `Stop Signal` and any advisor recommendation are inputs to the executor's judgment only — they are never a pass, completeness, or gate-clear signal for `assert-review-ready`, `assert-qa-ready`, or any other gate. A read-only advisor report can never substitute for execution evidence.
 
@@ -47,30 +47,23 @@ Before high-risk design, implementation, uncertain remediation, or max-iteration
 
 ```text
 IF advisor escalation criteria match:
-  REQUIRED FIRST: run the acquisition ladder for every missing resource;
-                  capture commands, exit codes, logs, and results;
-                  append each attempt to .wannabuild/outputs/acquisition-log.json
-  IF acquisition resolved the uncertainty:
-    proceed with the evidence; do NOT invoke the advisor
+  REQUIRED FIRST: run the acquisition ladder for every missing resource; capture
+                  commands, exit codes, logs, results; append each attempt to
+                  .wannabuild/outputs/acquisition-log.json
+  IF acquisition resolved the uncertainty:  proceed with the evidence; do NOT invoke advisor
   ELSE IF advisor budget remains:
     invoke host adapter advisor mechanism (with acquisition evidence in Context)
-    save advisor report under .wannabuild/outputs/advisor/
-    update state.json advisor metadata
-    IF decision_impact is not none:
-      append a dated entry to .wannabuild/decisions.md  # mandatory, not optional
+    save report under .wannabuild/outputs/advisor/; update state.json advisor metadata
+    IF decision_impact is not none:  append a dated entry to .wannabuild/decisions.md  # mandatory
     resume executor
-  ELSE (advisor budget exhausted):
-    # Escalation is never the bail-out. Before any user pause, prove exhaustion.
-    REQUIRED, recorded in the report and the acquisition log:
-      1. Obtain the missing resource via every available MCP server / connector / CLI
-         (Supabase/Neon create_branch + run_sql; Railway/Vercel deploy + get_logs /
-          get_runtime_logs; browser / computer-use for auth/UI flows; Context7 for docs;
-          generated fixtures and seed data) and record each attempt with its result.
-      2. Re-derive the decision from the live evidence gathered in step 1.
-    pause and ask the user ONLY for billable, outward-facing, or destructive acquisition
-    (paid provisioning, deploys, production data, external sends), presenting the
-    specific resource needed and why. Never pause to hand off a problem that obtainable
-    local/ephemeral resources could have resolved.
+  ELSE (budget exhausted):  # never the bail-out — prove exhaustion before any user pause
+    REQUIRED (recorded in the report and acquisition log): obtain the missing resource via
+      every available MCP server/connector/CLI (Supabase/Neon create_branch + run_sql;
+      Railway/Vercel deploy + get_logs; browser/computer-use for auth/UI; Context7 for docs;
+      generated fixtures) with each attempt's result, then re-derive the decision from it.
+    pause and ask the user ONLY for billable, outward-facing, or destructive acquisition,
+    presenting the specific resource needed and why. Never hand off a problem that
+    obtainable local/ephemeral resources could have resolved.
 ```
 
 For Factory/Droid, invoke `wb-advisor` with a bounded prompt:
