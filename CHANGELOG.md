@@ -8,6 +8,13 @@ Beginning with the next release, this file is maintained automatically by
 [release-please](https://github.com/googleapis/release-please) — do not edit
 the auto-generated sections by hand.
 
+## [2.10.0](https://github.com/gl11tchy/wannabuild/compare/v2.9.0...v2.10.0) (2026-07-05)
+
+
+### Features
+
+* user-rebindable model routing via tier and agent overrides ([#95](https://github.com/gl11tchy/wannabuild/issues/95)) ([2673f00](https://github.com/gl11tchy/wannabuild/commit/2673f004a553dfba9d6f99eb8f6b231cfaa34718))
+
 ## [2.9.0](https://github.com/gl11tchy/wannabuild/compare/v2.8.3...v2.9.0) (2026-07-02)
 
 
