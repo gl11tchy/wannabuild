@@ -127,6 +127,18 @@ clean_path_without_codex() {
   [[ "$stderr" == *"WARNING: invalid binding for wb-implementer"* ]]
 }
 
+@test "resolve-config: unknown tier and agent keys are dropped with a warning" {
+  write_global_config '{"tier_overrides":{"turbo":"some-model"},"agent_overrides":{"not-an-agent":"x"}}'
+  write_project_config '{"tier_overrides":{"standard":"project-model"}}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json '"turbo" not in data["tiers"]'
+  assert_json 'data["agents"] == {}'
+  assert_json 'data["tiers"]["standard"]["binding"] == "project-model"'
+  [[ "$stderr" == *"WARNING: ignoring unknown tier_overrides key 'turbo' in global config"* ]]
+  [[ "$stderr" == *"WARNING: ignoring unknown agent_overrides key 'not-an-agent' in global config"* ]]
+}
+
 @test "resolve-config: invalid global JSON warns and is treated as empty" {
   printf '{not json' >"$GLOBAL_CONFIG"
   write_project_config '{"tier_overrides":{"standard":"project-model"}}'

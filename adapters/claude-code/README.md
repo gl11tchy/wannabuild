@@ -87,13 +87,15 @@ your Codex account). An agent override beats its tier override. Example — send
 bulk implementation to Codex everywhere, and pin docs agents to Haiku in one
 cost-sensitive project:
 
+In `~/.wannabuild/config.json`:
+
 ```json
-// ~/.wannabuild/config.json
 { "agent_overrides": { "wb-implementer": { "executor": "codex" } } }
 ```
 
+In `<project>/.wannabuild/config.json`:
+
 ```json
-// <project>/.wannabuild/config.json
 { "tier_overrides": { "lightweight": "haiku" } }
 ```
 

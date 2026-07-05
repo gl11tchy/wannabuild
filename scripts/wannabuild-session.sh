@@ -124,6 +124,7 @@ fi
 python3 - "$command" "$project_root" "$state_file" "${@:3}" <<'PY'
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import sys
@@ -177,15 +178,27 @@ def override_items(config, key):
         return value
     return {}
 
+TIER_NAMES = {"lightweight", "standard", "strong"}
+AGENT_NAME_RE = re.compile(r"^wb-[a-z][a-z-]*$")
+
+def valid_override_name(key, name):
+    if key == "tier_overrides":
+        return name in TIER_NAMES
+    return AGENT_NAME_RE.match(name) is not None
+
 def merged_overrides(global_config, project_config, key):
     merged = {}
     sources = {}
-    for name, binding in override_items(global_config, key).items():
-        merged[name] = binding
-        sources[name] = "global"
-    for name, binding in override_items(project_config, key).items():
-        merged[name] = binding
-        sources[name] = "project"
+    for label, config in (("global", global_config), ("project", project_config)):
+        for name, binding in override_items(config, key).items():
+            if not valid_override_name(key, name):
+                print(
+                    f"WARNING: ignoring unknown {key} key {name!r} in {label} config",
+                    file=sys.stderr,
+                )
+                continue
+            merged[name] = binding
+            sources[name] = label
     return merged, sources
 
 def valid_binding(binding):
