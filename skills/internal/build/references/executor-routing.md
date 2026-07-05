@@ -15,8 +15,9 @@ the adapter default or the resolved model name.
 ## Work-order contract
 
 The orchestrator translates the specialist task into a self-contained work
-order and runs it via `codex exec` from the project root. The work order MUST
-contain, explicitly:
+order and runs it via `codex exec` with a workspace-write sandbox (e.g.
+`--sandbox workspace-write`) from the project root — never a broader
+permission mode. The work order MUST contain, explicitly:
 
 1. **Goal** — the specialist's task in one paragraph, with phase context.
 2. **File list** — exactly which files may be read and which may be created or

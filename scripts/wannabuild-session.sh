@@ -188,7 +188,24 @@ def merged_overrides(global_config, project_config, key):
         sources[name] = "project"
     return merged, sources
 
+def valid_binding(binding):
+    if isinstance(binding, str) and binding:
+        return True
+    return isinstance(binding, dict) and set(binding.keys()) == {"executor"} and binding.get("executor") == "codex"
+
 def resolve_binding(scope, name, binding, executors, fallbacks):
+    if not valid_binding(binding):
+        print(
+            f"WARNING: invalid binding for {name}; falls back to adapter default",
+            file=sys.stderr,
+        )
+        fallbacks.append({
+            "scope": scope,
+            "name": name,
+            "executor": None,
+            "reason": "invalid binding shape",
+        })
+        return {"fallback": "default"}
     if isinstance(binding, dict) and binding.get("executor") == "codex":
         reachable = shutil.which("codex") is not None
         executors["codex"] = {"reachable": reachable}

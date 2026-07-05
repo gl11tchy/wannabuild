@@ -746,6 +746,7 @@ Path: `scripts/wannabuild-session.sh`
 ### Functions
 
 - `codex_runtime_bin`
+- `resolve_config`
 - `run_runtime_command`
 - `runtime_command`
 - `usage`

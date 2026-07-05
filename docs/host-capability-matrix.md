@@ -57,6 +57,7 @@ Provides:
 - full loop via `$wannabuild`; phase entry via phase-specific prompts
 - model-agnostic advisor escalation via read-only advisor equivalent when available
 - host mapping from core capability tiers to available models/reasoning controls
+- same `tier_overrides`/`agent_overrides` config resolution as every host (`scripts/wannabuild-session.sh resolve-config`); string bindings map to Codex-available models, and `executor: codex` is a no-op rebind when Codex is already the host
 
 ### Cursor
 

@@ -117,6 +117,16 @@ clean_path_without_codex() {
   [[ "$stderr" == *"WARNING: executor 'codex' not found on PATH; strong falls back to adapter default"* ]]
 }
 
+@test "resolve-config: invalid binding shape falls back without failing" {
+  write_project_config '{"agent_overrides":{"wb-implementer":{"bogus":true}}}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["agents"]["wb-implementer"]["binding"] == {"fallback": "default"}'
+  assert_json 'data["fallbacks"][0]["reason"] == "invalid binding shape"'
+  assert_json 'data["fallbacks"][0]["executor"] is None'
+  [[ "$stderr" == *"WARNING: invalid binding for wb-implementer"* ]]
+}
+
 @test "resolve-config: invalid global JSON warns and is treated as empty" {
   printf '{not json' >"$GLOBAL_CONFIG"
   write_project_config '{"tier_overrides":{"standard":"project-model"}}'
