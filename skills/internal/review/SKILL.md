@@ -202,7 +202,7 @@ Review Results — Iteration [N]:
   ✓ Code Simplifier: PASS
   ✓ Integration Tester: PASS
 
-  [5/6 PASS] — Sending feedback to wb-implementer-escalated...
+  [5/6 PASS] — Remediation owner: [wb-implementer-escalated | codex-work-loop] (after implementation_driver bind)...
 ```
 
 On a clean iteration, all six show PASS and `[6/6 PASS] — Unanimous approval. Ready to ship.`
@@ -226,7 +226,7 @@ This enforces WannaBuild's core principle: **integration tests are non-negotiabl
 
 ## Feedback Aggregation
 
-When any reviewer fails, read the detail files for all failing agents (`.wannabuild/review/[agent]-iter-{N}.json`), then aggregate their actionable issues into consolidated feedback for `wb-implementer-escalated` and fix them automatically:
+When any reviewer fails, read the detail files for all failing agents (`.wannabuild/review/[agent]-iter-{N}.json`), then aggregate their actionable issues into consolidated feedback **before** choosing a repair owner:
 
 ```json
 {
@@ -241,7 +241,21 @@ When any reviewer fails, read the detail files for all failing agents (`.wannabu
 }
 ```
 
-Pass this consolidated feedback (not the raw agent files) to `wb-implementer-escalated`; the next iteration re-runs the full six-reviewer set. Stop for user input only when a finding genuinely requires product judgment, a destructive change, or scope expansion. "Needs credentials" or "needs a paid service" is not an automatic stop: first exhaust the Resource Acquisition Mandate and log the attempts; only stop-and-ask if the remaining acquisition is itself billable, outward-facing, or destructive, naming the specific resource and why.
+Pass this consolidated feedback (not the raw agent files) to the repair owner selected in Remediation Driver Binding. After remediation returns, the next iteration **always** re-runs the full six-reviewer set — never a narrowed subset. Stop for user input only when a finding genuinely requires product judgment, a destructive change, or scope expansion. "Needs credentials" or "needs a paid service" is not an automatic stop: first exhaust the Resource Acquisition Mandate and log the attempts; only stop-and-ask if the remaining acquisition is itself billable, outward-facing, or destructive, naming the specific resource and why.
+
+## Remediation Driver Binding
+
+This phase — not only the outer orchestrator — must resolve and apply `implementation_driver` **after** consolidating reviewer findings and **before** choosing the repair owner. Product default remains host-native remediation via `wb-implementer-escalated`.
+
+1. Run `scripts/wannabuild-session.sh resolve-config <project_root>` and read `implementation_driver` (`value`, `source`, optional `requested`) plus any `fallbacks[]`.
+2. Record the effective value, source, and every fallback in `.wannabuild/decisions.md`. Binding is mandatory, not advisory. Absent config → `value: "native"`, `source: "default"`.
+3. Branch on effective `value` to choose the repair owner:
+   - **`native`**: hand the consolidated feedback to `wb-implementer-escalated` (unchanged product default). The orchestrator never fixes code itself.
+   - **`codex-work-loop`**: only when the active host adapter supports it and the driver integration is available. Invoke that adapter **once** for this remediation session with `WB_IMPLEMENTATION_DRIVER_ACTIVE=codex-work-loop` exported for the duration. Hand only the **consolidated findings** plus **bounded repo artifacts**: `.wannabuild/spec/requirements.md`, `design.md`, `tasks.md`, checkpoints under `.wannabuild/checkpoints/`, the changed-file list / diff for the remediation slice, and reviewer artifacts under `.wannabuild/review/`. Never parent conversation history, chat transcripts, or unrestricted thread context. Host-specific CLI mechanics live only in the host adapter; lifecycle, ownership, and fallback rules: `skills/internal/build/references/implementation-drivers.md`.
+4. **Visible fallback to `native`** when any of: unsupported host, unavailable or failing driver integration, invalid config value, or recursive invocation (`WB_IMPLEMENTATION_DRIVER_ACTIVE` already set — the resolver forces native). Emit a WARNING, record the decision (and any `fallbacks[]`) in `.wannabuild/decisions.md`, then continue with `wb-implementer-escalated`. Fallback never blocks the workflow and never weakens outer gates.
+5. External drivers fulfill **review remediation** (and Implement) only. WannaBuild remains outer owner of discovery, plan, the full reviewer set, signed integration evidence (`wb-runtime record-test-evidence`), QA, phase transitions, delivery approval, and Summary. After the repair owner returns, re-run the full six-reviewer set and keep all existing WannaBuild gates intact.
+
+Do not spawn `wb-implementer-escalated` while an external driver session is actively fulfilling remediation. Never nest a second driver session.
 
 ## Loop State
 
@@ -286,7 +300,11 @@ Elite Code Review can also run standalone (outside the pipeline) via `/wannabuil
 - [ ] Integration tester included in every iteration as the terminal hard gate
 - [ ] Verdicts are valid JSON with required fields
 - [ ] Loop state updated in `loop-state.json` (includes `active_reviewers` and counts)
-- [ ] Feedback aggregated by file (not by agent) for `wb-implementer-escalated`
+- [ ] Feedback aggregated by file (not by agent) before choosing the repair owner
+- [ ] `implementation_driver` resolved via `resolve-config` and recorded before remediation spawn
+- [ ] Native remediation uses `wb-implementer-escalated`; `codex-work-loop` runs once with `WB_IMPLEMENTATION_DRIVER_ACTIVE` and bounded artifacts only
+- [ ] Unsupported / unavailable / invalid / recursive driver cases visibly fall back to native
+- [ ] Full six-reviewer set re-ran after remediation (outer gates still WannaBuild-owned)
 - [ ] Integration tester executed the actual test suite with `total > 0`, `failed == 0`, `errored == 0`
 - [ ] Any `blocked`/`cannot-run` claim has a logged acquisition attempt in `acquisition-log.json`
 - [ ] Unanimous PASS from all six reviewers before proceeding to Ship
@@ -296,7 +314,7 @@ Elite Code Review can also run standalone (outside the pipeline) via `/wannabuil
 - If any review artifact is malformed (`state.json`, checkpoint window, verdict JSON), first attempt to repair or re-run the producing step and log the attempt; treat the affected reviewer as `FAIL` and route remediation. Do not park the run as `blocked` without a logged acquisition/repair attempt — `assert-acquisition-attempted` rejects an unlogged `blocked`.
 - The reviewer set is fixed: all six reviewers run every iteration over the entire changed surface. No selection, no impacted-only subset, no confidence-based broadening.
 - Hard gate rule: `wb-integration-tester` must be PASS with execution evidence for all approved states.
-- Merge iteration feedback by file and severity before passing to implementer remediation.
+- Merge iteration feedback by file and severity, then bind `implementation_driver` before choosing the repair owner (`wb-implementer-escalated` for native; external driver once when effective).
 
 ## Failure Fallback
 

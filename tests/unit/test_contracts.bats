@@ -125,3 +125,55 @@ PY
   [ -f "$mirror" ]
   cmp -s "$canonical" "$mirror"
 }
+
+# Review remediation wiring: implementation_driver must bind before choosing the
+# repair owner (not only for Implement / wb-build).
+
+@test "contracts: review phase binds implementation_driver before repair owner" {
+  review="$REPO_ROOT/skills/internal/review/SKILL.md"
+  [ -f "$review" ]
+  grep -Fq '## Remediation Driver Binding' "$review"
+  grep -Fq 'resolve-config' "$review"
+  grep -Fq 'implementation_driver' "$review"
+  grep -Fq 'WB_IMPLEMENTATION_DRIVER_ACTIVE' "$review"
+  # Before choosing the repair owner; after consolidating findings.
+  grep -Fq 'before' "$review"
+  grep -Fq 'repair owner' "$review" || grep -Fq 'choosing the repair owner' "$review"
+  grep -Fq 'consolidated' "$review"
+  # Native preserves escalated implementer; external driver once with bounds.
+  grep -Fq 'wb-implementer-escalated' "$review"
+  grep -Fq 'codex-work-loop' "$review"
+  grep -Fq 'once' "$review"
+  grep -Fq 'bounded' "$review"
+  # Fallback cases and outer gates preserved; full six-reviewer rerun.
+  grep -Fq 'Visible fallback to `native`' "$review" || grep -Fq 'visible fallback to native' "$review"
+  grep -Fq 'signed integration evidence' "$review"
+  grep -Fq 'full six-reviewer' "$review" || grep -Fq 'full six-reviewer set' "$review"
+  # Binding lives in this phase file — not only outer orchestrator docs.
+  grep -Fq 'This phase — not only the outer orchestrator' "$review"
+}
+
+@test "contracts: wb-review binds implementation_driver before repair owner" {
+  skill="$REPO_ROOT/skills/wb-review/SKILL.md"
+  [ -f "$skill" ]
+  grep -Fq '## Remediation Driver Binding' "$skill"
+  grep -Fq 'resolve-config' "$skill"
+  grep -Fq 'implementation_driver' "$skill"
+  grep -Fq 'WB_IMPLEMENTATION_DRIVER_ACTIVE' "$skill"
+  grep -Fq 'before any repair-owner spawn' "$skill" || grep -Fq 'before' "$skill"
+  grep -Fq 'wb-implementer-escalated' "$skill"
+  grep -Fq 'codex-work-loop' "$skill"
+  grep -Fq 'once' "$skill"
+  grep -Fq 'bounded repo artifacts' "$skill" || grep -Fq 'bounded' "$skill"
+  grep -Fq 'falls back visibly to native' "$skill"
+  grep -Fq 'signed integration evidence' "$skill"
+  grep -Fq 'implementation-drivers.md' "$skill"
+}
+
+@test "contracts: Factory wb-review mirror is byte-identical to canonical" {
+  canonical="$REPO_ROOT/skills/wb-review/SKILL.md"
+  mirror="$REPO_ROOT/adapters/factory/skills/wb-review/SKILL.md"
+  [ -f "$canonical" ]
+  [ -f "$mirror" ]
+  cmp -s "$canonical" "$mirror"
+}

@@ -40,19 +40,35 @@ PY
   [ "$status" -eq 0 ]
 }
 
-@test "validate_artifacts config: invalid implementation_driver fails" {
+@test "validate_artifacts config: invalid implementation_driver warns and does not fail" {
   put_config config-implementation-driver-invalid.json
   run bash "$VALIDATE" "$TARGET"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"* ]]
   [[ "$output" == *"implementation_driver"* ]]
+  [[ "$output" == *"resolve-config will fall back to native"* ]]
+  [[ "$output" == *"Validation passed"* ]]
 }
 
-@test "validate_artifacts config: non-string implementation_driver (array) fails without TypeError" {
+@test "validate_artifacts config: non-string implementation_driver (array) warns without TypeError" {
   printf '%s\n' '{"implementation_driver":["codex-work-loop"]}' >"$TARGET/.wannabuild/config.json"
   run bash "$VALIDATE" "$TARGET"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"* ]]
   [[ "$output" == *"implementation_driver"* ]]
+  [[ "$output" == *"resolve-config will fall back to native"* ]]
   [[ "$output" != *"TypeError"* ]]
+  [[ "$output" == *"Validation passed"* ]]
+}
+
+@test "validate_artifacts config: invalid implementation_driver does not mask unrelated config failures" {
+  printf '%s\n' '{"implementation_driver":"not-a-driver","max_review_iterations":0}' >"$TARGET/.wannabuild/config.json"
+  run bash "$VALIDATE" "$TARGET"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"WARN"* ]]
+  [[ "$output" == *"implementation_driver"* ]]
+  [[ "$output" == *"max_review_iterations"* ]]
+  [[ "$output" == *"ERRORS"* ]]
 }
 
 @test "validate_artifacts config: invalid tier name fails" {
@@ -69,7 +85,7 @@ PY
   [[ "$output" == *"executor"* ]]
 }
 
-@test "validate_artifacts config: schema and hand validator agree on fixtures" {
+@test "validate_artifacts config: schema and hand validator agree on fail-closed fixtures" {
   if ! python3 -c "import jsonschema" >/dev/null 2>&1; then
     skip "jsonschema is not installed"
   fi
@@ -78,8 +94,7 @@ PY
     config-tier-overrides-valid.json \
     config-tier-overrides-invalid-tier.json \
     config-tier-overrides-invalid-executor.json \
-    config-implementation-driver-valid.json \
-    config-implementation-driver-invalid.json; do
+    config-implementation-driver-valid.json; do
     put_config "$fixture"
     run bash "$VALIDATE" "$TARGET"
     hand_status="$status"
@@ -96,4 +111,25 @@ PY
       return 1
     fi
   done
+}
+
+@test "validate_artifacts config: schema enum guidance differs from runtime for invalid implementation_driver" {
+  if ! python3 -c "import jsonschema" >/dev/null 2>&1; then
+    skip "jsonschema is not installed"
+  fi
+
+  # Intentional: schema enum is authoring guidance; runtime hand validator warns
+  # and passes so resolve-config remains the fallback authority.
+  put_config config-implementation-driver-invalid.json
+  run bash "$VALIDATE" "$TARGET"
+  hand_status="$status"
+  hand_output="$output"
+
+  run schema_validate config-implementation-driver-invalid.json
+  schema_status="$status"
+
+  [ "$hand_status" -eq 0 ]
+  [ "$schema_status" -ne 0 ]
+  [[ "$hand_output" == *"WARN"* ]]
+  [[ "$hand_output" == *"implementation_driver"* ]]
 }

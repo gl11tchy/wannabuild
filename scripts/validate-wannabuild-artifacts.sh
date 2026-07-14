@@ -660,11 +660,15 @@ def validate_config(config):
         if not isinstance(val, str) or not val.strip():
             record_error("config.json.integration_test_command must be a non-empty string")
     if "implementation_driver" in config:
+        # Non-blocking: resolve-config is the authority that falls back invalid
+        # (or non-string) values to native and records fallback evidence. Warn so
+        # the implement hard gate does not block before resolve-config runs.
         val = config["implementation_driver"]
         if not isinstance(val, str) or val not in {"native", "codex-work-loop"}:
-            record_error(
+            record_warning(
                 f"config.json.implementation_driver invalid: {val!r} "
-                "(expected 'native' or 'codex-work-loop')"
+                "(expected 'native' or 'codex-work-loop'); "
+                "resolve-config will fall back to native"
             )
     validate_binding_overrides(
         config,

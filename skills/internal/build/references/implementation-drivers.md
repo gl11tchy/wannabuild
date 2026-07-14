@@ -36,6 +36,18 @@ global then project (project wins). Output always includes an explicit
 Record the resolved driver (and any fallback) in `.wannabuild/decisions.md`
 before implementation starts.
 
+### Schema guidance vs runtime fallback (intentional)
+
+| Surface | Behavior for `implementation_driver` |
+|---|---|
+| `config.schema.json` enum | Authoring guidance: documents supported values (`native`, `codex-work-loop`). Static tools may still flag other strings. |
+| `validate-wannabuild-artifacts.sh` | **Non-blocking.** Invalid strings and non-string values emit a visible `WARN` and do **not** fail the artifact gate (so the implement hard gate is not blocked). Unrelated invalid config keys still fail closed. |
+| `resolve-config` | **Authority.** Converts invalid/non-string requests to effective `native`, prints a WARNING, and records `fallbacks[]` (plus `requested`). |
+
+Do not treat schema enum rejection as a substitute for runtime resolution.
+Invalid driver values must reach `resolve-config` so fallback evidence is
+emitted; artifact validation only warns.
+
 ## Ownership split (non-negotiable)
 
 WannaBuild remains the **outer owner** regardless of driver:
@@ -108,7 +120,7 @@ gate evidence.
 Fallback to `native` when any of:
 
 - key absent or explicitly `native` (default path — not a fallback event)
-- invalid value
+- invalid value (unknown string **or** non-string JSON such as an array/object)
 - recursive driver invocation
 - host adapter does not support the requested driver
 - driver binary / integration unavailable or fails to start
@@ -117,6 +129,12 @@ Every non-default fallback emits a WARNING, appears in
 `resolve-config` `fallbacks[]` (or a decisions.md entry for adapter-level
 host-unsupported cases), and must be user-visible. Fallback never blocks the
 workflow and never skips outer gates.
+
+**Gate ordering:** artifact validation must not fail-close solely on this key
+before `resolve-config` runs. Invalid/non-string `implementation_driver` yields
+a validator warning only; `resolve-config` remains the single authority that
+produces the effective native value and fallback evidence (no TypeError on
+non-string membership checks).
 
 ## Relation to other routing
 

@@ -38,9 +38,13 @@ Find every correctness, regression, security, testing, architecture, and maintai
 2. Inspect ALL changed diffs, the governing specs, and ALL tests touching the changed surfaces. No diff, spec, or test is skipped as "not relevant".
 3. Build the Coverage Manifest: enumerate every changed surface and apply the required hats per the Deterministic Hat Selection table, spawning sub-agents per its trigger rule.
 4. Acquire any environment needed to judge correctness/regression/security/behavior, then run the checks (see Verification Is Obtained, Never Waived). Record exact commands, exit codes, and output.
-5. Fix findings per the Severity Rubric.
-6. Rerun the full required hat set and every test touching the changed surfaces; capture fresh execution evidence.
+5. When actionable findings need repair: consolidate them first, then bind `implementation_driver` **before** choosing the repair owner (see Remediation Driver Binding). Native preserves `wb-implementer-escalated`; `codex-work-loop` runs once with the recursion guard and bounded artifacts. Apply Severity Rubric fixes through that owner — do not skip the bind.
+6. Rerun the full required hat set (and every test touching the changed surfaces) after remediation; capture fresh execution evidence. Outer gates stay WannaBuild-owned.
 7. Confirm the Review Pass Condition and proceed per its boundary rule.
+
+## Remediation Driver Binding
+
+After consolidating review findings and **before any repair-owner spawn or code edit**, bind `implementation_driver`: run `scripts/wannabuild-session.sh resolve-config <project_root>`, read `implementation_driver` (`value` + `source` + any `fallbacks[]`), and record the effective value and every fallback in `.wannabuild/decisions.md`. Effective `native` (absent config → default) preserves host-native remediation via `wb-implementer-escalated`. Effective `codex-work-loop` on a supported host with an available driver invokes that adapter **once** with `WB_IMPLEMENTATION_DRIVER_ACTIVE` set for the session and only the consolidated findings plus bounded repo artifacts (spec requirements/design/tasks, checkpoints, diff/allowlist, reviewer verdicts) — never parent conversation history. Unsupported host, unavailable integration, invalid value, or recursive invocation falls back visibly to native (WARNING + decisions.md) without weakening the full reviewer set, signed integration evidence, QA, phase, or delivery gates. After remediation returns, re-run the full required hat set. Follow the review contract and `skills/internal/build/references/implementation-drivers.md`.
 
 ## Hard Gate: Review Completeness (fails closed)
 
