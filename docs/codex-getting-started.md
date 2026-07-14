@@ -95,6 +95,26 @@ The dry-run validator covers startup, exploratory discovery invocation, implemen
 - [scripts/install-codex-skill.sh](../scripts/install-codex-skill.sh)
 - [docs/host-capability-matrix.md](host-capability-matrix.md)
 
+## Optional implementation driver
+
+WannaBuild's default implement path is **native** (host-native implementers).
+To opt into Codex Work Loop for Implement and review remediation only, set in
+global or project config (project wins):
+
+```json
+{ "implementation_driver": "codex-work-loop" }
+```
+
+Resolve with `scripts/wannabuild-session.sh resolve-config <project_root>` —
+effective `value` and `source` are always explicit (`source: "default"` when
+the key is absent). Full ownership split, recursion guard, bounded handoffs,
+and fallback rules: [skills/internal/build/references/implementation-drivers.md](../skills/internal/build/references/implementation-drivers.md).
+Codex-only operating notes: [adapters/codex/README.md](../adapters/codex/README.md).
+
+WannaBuild still owns discovery, plan, the full reviewer set, signed
+integration evidence, QA, phase transitions, delivery approval, and Summary.
+Unsupported/unavailable/recursive cases fall back visibly to native.
+
 ## Rule
 
 If it only works through adapter packaging, it is not core.

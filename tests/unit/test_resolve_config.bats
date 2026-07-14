@@ -45,6 +45,89 @@ clean_path_without_codex() {
   assert_json 'data["agents"] == {}'
   assert_json 'data["executors"] == {}'
   assert_json 'data["fallbacks"] == []'
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "default"'
+}
+
+@test "resolve-config: absent implementation_driver is native with source default" {
+  write_project_config '{"tier_overrides":{"standard":"project-model"}}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "default"'
+  assert_json '"requested" not in data["implementation_driver"]'
+}
+
+@test "resolve-config: explicit native records project source" {
+  write_project_config '{"implementation_driver":"native"}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+}
+
+@test "resolve-config: global implementation_driver resolves with global source" {
+  write_global_config '{"implementation_driver":"codex-work-loop"}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "codex-work-loop"'
+  assert_json 'data["implementation_driver"]["source"] == "global"'
+}
+
+@test "resolve-config: project implementation_driver overrides global" {
+  write_global_config '{"implementation_driver":"codex-work-loop"}'
+  write_project_config '{"implementation_driver":"native"}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+}
+
+@test "resolve-config: project codex-work-loop opts in" {
+  write_project_config '{"implementation_driver":"codex-work-loop"}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "codex-work-loop"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+  assert_json 'data["fallbacks"] == []'
+}
+
+@test "resolve-config: recursive codex-work-loop falls back to native" {
+  write_project_config '{"implementation_driver":"codex-work-loop"}'
+  run --separate-stderr env WB_GLOBAL_CONFIG="$GLOBAL_CONFIG" \
+    WB_IMPLEMENTATION_DRIVER_ACTIVE=codex-work-loop \
+    bash "$SCRIPTS_DIR/wannabuild-session.sh" resolve-config "$TARGET"
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+  assert_json 'data["implementation_driver"]["requested"] == "codex-work-loop"'
+  assert_json 'data["fallbacks"][0]["scope"] == "implementation_driver"'
+  assert_json 'data["fallbacks"][0]["reason"] == "recursive codex-work-loop invocation"'
+  [[ "$stderr" == *"recursive codex-work-loop"* ]]
+}
+
+@test "resolve-config: invalid implementation_driver falls back to native" {
+  write_project_config '{"implementation_driver":"not-a-driver"}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+  assert_json 'data["implementation_driver"]["requested"] == "not-a-driver"'
+  assert_json 'data["fallbacks"][0]["scope"] == "implementation_driver"'
+  [[ "$stderr" == *"invalid implementation_driver"* ]]
+}
+
+@test "resolve-config: non-string implementation_driver (array) falls back to native without TypeError" {
+  write_project_config '{"implementation_driver":["codex-work-loop"]}'
+  run_resolve_config
+  [ "$status" -eq 0 ]
+  assert_json 'data["implementation_driver"]["value"] == "native"'
+  assert_json 'data["implementation_driver"]["source"] == "project"'
+  assert_json 'data["implementation_driver"]["requested"] == ["codex-work-loop"]'
+  assert_json 'data["fallbacks"][0]["scope"] == "implementation_driver"'
+  assert_json '"invalid value" in data["fallbacks"][0]["reason"]'
+  [[ "$stderr" == *"invalid implementation_driver"* ]]
+  [[ "$stderr" != *"TypeError"* ]]
 }
 
 @test "resolve-config: global tier override resolves with global source" {

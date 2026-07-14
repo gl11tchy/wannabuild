@@ -34,6 +34,19 @@ PY
   [ "$status" -eq 0 ]
 }
 
+@test "validate_artifacts config: valid implementation_driver passes" {
+  put_config config-implementation-driver-valid.json
+  run bash "$VALIDATE" "$TARGET"
+  [ "$status" -eq 0 ]
+}
+
+@test "validate_artifacts config: invalid implementation_driver fails" {
+  put_config config-implementation-driver-invalid.json
+  run bash "$VALIDATE" "$TARGET"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"implementation_driver"* ]]
+}
+
 @test "validate_artifacts config: invalid tier name fails" {
   put_config config-tier-overrides-invalid-tier.json
   run bash "$VALIDATE" "$TARGET"
@@ -56,7 +69,9 @@ PY
   for fixture in \
     config-tier-overrides-valid.json \
     config-tier-overrides-invalid-tier.json \
-    config-tier-overrides-invalid-executor.json; do
+    config-tier-overrides-invalid-executor.json \
+    config-implementation-driver-valid.json \
+    config-implementation-driver-invalid.json; do
     put_config "$fixture"
     run bash "$VALIDATE" "$TARGET"
     hand_status="$status"

@@ -124,6 +124,15 @@
       "minLength": 1,
       "description": "Shell command the runtime executes itself via `wb-runtime record-test-evidence` to produce signed integration evidence. Set during Plan. Review and QA gates reject integration PASS verdicts that lack a matching runtime-recorded record."
     },
+    "implementation_driver": {
+      "type": "string",
+      "enum": [
+        "native",
+        "codex-work-loop"
+      ],
+      "default": "native",
+      "description": "Optional opt-in implementation driver. Absent or 'native' keeps host-native implementers (product default). 'codex-work-loop' opts into the external implementation driver for Implement and review remediation only; WannaBuild remains outer owner of discovery, plan, gates, QA, delivery approval, and Summary. See references/implementation-drivers.md."
+    },
     "tier_overrides": {
       "type": "object",
       "additionalProperties": false,

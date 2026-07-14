@@ -58,6 +58,7 @@ Provides:
 - model-agnostic advisor escalation via read-only advisor equivalent when available
 - host mapping from core capability tiers to available models/reasoning controls
 - same `tier_overrides`/`agent_overrides` config resolution as every host (`scripts/wannabuild-session.sh resolve-config`); string bindings map to Codex-available models, and `executor: codex` is a no-op rebind when Codex is already the host
+- optional `implementation_driver` resolution (same `resolve-config`); default/absent is `native`. Codex is the only host that supports the `codex-work-loop` opt-in for Implement + review remediation; mechanics in [adapters/codex/README.md](../adapters/codex/README.md), host-neutral lifecycle in [skills/internal/build/references/implementation-drivers.md](../skills/internal/build/references/implementation-drivers.md)
 
 ### Cursor
 
@@ -107,6 +108,7 @@ Provides:
 | Getting-started doc | No | Yes | No | Yes |
 | Advisor escalation | State/report contract | Read-only advisor equivalent | Prompt/report fallback | Read-only subagent or native Claude API advisor |
 | Capability tier mapping | Tier/effort contract | Host mapped | Prompt/report fallback | Agent frontmatter: `claude-fable-5`/`opus`/`sonnet` + config `tier_overrides`/`agent_overrides` |
+| Implementation driver | `implementation_driver` config (`native` default; host-neutral lifecycle) | `codex-work-loop` opt-in supported | Fall back visibly to native | Fall back visibly to native |
 
 ## Rule
 

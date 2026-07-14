@@ -236,6 +236,60 @@ def resolve_binding(scope, name, binding, executors, fallbacks):
             return {"fallback": "default"}
     return binding
 
+IMPLEMENTATION_DRIVERS = {"native", "codex-work-loop"}
+
+def resolve_scalar_setting(global_config, project_config, key, default):
+    """Resolve a scalar config key: project overrides global; absent means default."""
+    if key in project_config:
+        return project_config[key], "project"
+    if key in global_config:
+        return global_config[key], "global"
+    return default, "default"
+
+def resolve_implementation_driver(global_config, project_config, fallbacks):
+    raw, source = resolve_scalar_setting(
+        global_config, project_config, "implementation_driver", "native"
+    )
+    # Always emit an explicit effective value. Absent config → native / source default.
+    # Type-check first: non-strings (arrays/objects from malformed JSON) are unhashable
+    # and would raise TypeError on set membership.
+    if not isinstance(raw, str) or raw not in IMPLEMENTATION_DRIVERS:
+        print(
+            f"WARNING: invalid implementation_driver {raw!r}; falls back to native",
+            file=sys.stderr,
+        )
+        fallbacks.append({
+            "scope": "implementation_driver",
+            "name": "implementation_driver",
+            "executor": None,
+            "reason": f"invalid value: {raw!r}",
+        })
+        return {
+            "value": "native",
+            "source": source if source != "default" else "default",
+            "requested": raw,
+        }
+    # Prevent recursive external-driver invocation (set while a driver session is active).
+    active = os.environ.get("WB_IMPLEMENTATION_DRIVER_ACTIVE", "").strip()
+    if raw == "codex-work-loop" and active == "codex-work-loop":
+        print(
+            "WARNING: recursive codex-work-loop invocation blocked; falls back to native",
+            file=sys.stderr,
+        )
+        fallbacks.append({
+            "scope": "implementation_driver",
+            "name": "implementation_driver",
+            "executor": None,
+            "reason": "recursive codex-work-loop invocation",
+        })
+        return {
+            "value": "native",
+            "source": source,
+            "requested": raw,
+        }
+    result = {"value": raw, "source": source}
+    return result
+
 def resolve_config():
     global_path = os.environ.get("WB_GLOBAL_CONFIG")
     if not global_path:
@@ -262,11 +316,15 @@ def resolve_config():
             "binding": resolve_binding("agent", name, agent_overrides[name], executors, fallbacks),
             "source": agent_sources[name],
         }
+    implementation_driver = resolve_implementation_driver(
+        global_config, project_config, fallbacks
+    )
     print(json.dumps({
         "tiers": tiers,
         "agents": agents,
         "executors": executors,
         "fallbacks": fallbacks,
+        "implementation_driver": implementation_driver,
     }, indent=2))
 
 if command == "init":

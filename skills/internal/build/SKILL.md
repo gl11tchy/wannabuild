@@ -87,7 +87,7 @@ The discovery research bundle (feasibility, alternatives/competition, Failure Fo
 
 ## Implementation Shape
 
-After planning is complete and the approach is verified, choose the smallest execution shape that can do the work well. Decide adaptively and record why.
+After planning is complete and the approach is verified, choose the smallest execution shape that can do the work well. Decide adaptively and record why. Resolve `implementation_driver` before the first implement spawn (`resolve-config`); default native keeps the host-native path. See `references/implementation-drivers.md`.
 
 ## Model Tiering
 
@@ -96,6 +96,8 @@ Quality stays non-negotiable; model and reasoning spend are selected by task evi
 Escalation: use stronger capability up front when complexity, uncertainty, or blast radius is high; on review failure, escalate only the remediation slice that needs it; de-escalate when investigation proves a task simple; record the reason in `.wannabuild/decisions.md` or the relevant checkpoint.
 
 Routing overrides: before spawning phase specialists, run `scripts/wannabuild-session.sh resolve-config <project_root>` and apply the result — this is a binding step, not advisory. A resolved string binding is passed as the host's spawn-time model for that agent; a resolved `{"executor": "codex"}` binding routes the task through the executor work-order path in `references/executor-routing.md` instead of a host subagent. Record the resolved routing (and every fallback the resolver reports) in `.wannabuild/decisions.md` for the phase. Overrides rebind execution only: tier selection, specialist prompts, artifact paths, and the single-status-line return contract are unchanged. Absent config or an unreachable executor resolves to the host adapter default — loudly, never silently, and never as a blocker.
+
+Implementation driver: the same `resolve-config` result includes `implementation_driver` (`value` + `source`). Absent config → `value: "native"`, `source: "default"` (product default unchanged). When `value` is an external driver (e.g. `codex-work-loop`), apply `references/implementation-drivers.md`: the driver may run **Implement** and **review remediation** only; WannaBuild remains outer owner of discovery, plan, the full reviewer set, signed integration evidence, QA, phase transitions, delivery approval, and Summary. Start an external driver once per implementation/remediation session (export `WB_IMPLEMENTATION_DRIVER_ACTIVE` for the duration); never nest recursively. Unsupported host, unavailable integration, invalid value, or recursive invocation falls back visibly to native and is recorded. Handoffs are bounded repo artifacts (spec, tasks, checkpoints, diff, reviewer verdicts) — never parent conversation history. Host-specific CLI mechanics stay in the host adapter; core stays host-neutral.
 
 ## Advisor Escalation
 
@@ -226,13 +228,14 @@ If `.wannabuild/state.json` exists, read the stored state, apply the Workflow St
 
 ## Configuration
 
-Optional `.wannabuild/config.json` — see `schemas/config.schema.json`. Key overrides: max_review_iterations (default 3), advisor_escalation (default true), on_limit (default pause-and-ask).
+Optional `.wannabuild/config.json` — see `schemas/config.schema.json`. Key overrides: max_review_iterations (default 3), advisor_escalation (default true), on_limit (default pause-and-ask), implementation_driver (absent/`native` default; optional `codex-work-loop` opt-in — see `references/implementation-drivers.md`).
 
 ## Contract Documents
 
 Consult before spawning phase agents:
 
 - `references/artifact-contracts.md`
+- `references/implementation-drivers.md`
 - `references/advisor-escalation.md`
 - `references/review-routing.md`
 - `references/loop-state.md`

@@ -659,6 +659,13 @@ def validate_config(config):
         val = config["integration_test_command"]
         if not isinstance(val, str) or not val.strip():
             record_error("config.json.integration_test_command must be a non-empty string")
+    if "implementation_driver" in config:
+        val = config["implementation_driver"]
+        if val not in {"native", "codex-work-loop"}:
+            record_error(
+                f"config.json.implementation_driver invalid: {val!r} "
+                "(expected 'native' or 'codex-work-loop')"
+            )
     validate_binding_overrides(
         config,
         "tier_overrides",
