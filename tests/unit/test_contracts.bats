@@ -75,3 +75,53 @@ PY
   # AGENTS.md + internal orchestrator + references/implementation-drivers.md.
   grep -Fq 'implementation_driver' "$REPO_ROOT/AGENTS.md"
 }
+
+# Entrypoint wiring: implementation_driver must bind in the implement phase and
+# public wb-build skill (not only the outer orchestrator docs).
+
+@test "contracts: implement phase binds implementation_driver after gates before spawn" {
+  impl="$REPO_ROOT/skills/internal/implement/SKILL.md"
+  [ -f "$impl" ]
+  grep -Fq '## Implementation Driver Binding' "$impl"
+  grep -Fq 'resolve-config' "$impl"
+  grep -Fq 'implementation_driver' "$impl"
+  grep -Fq 'WB_IMPLEMENTATION_DRIVER_ACTIVE' "$impl"
+  # After both hard gates, before implementer spawn / native Task.
+  grep -Fq 'assert-discovery-ready' "$impl"
+  grep -Fq 'assert-plan-ready' "$impl"
+  grep -Fq 'before any implementer spawn' "$impl"
+  # Native path preserved; external driver once with bounded artifacts.
+  grep -Fq 'Agent Spawning (native path)' "$impl"
+  grep -Fq 'codex-work-loop' "$impl"
+  grep -Fq 'once' "$impl"
+  grep -Fq 'bounded repo artifacts' "$impl"
+  # Fallback cases and outer gates preserved.
+  grep -Fq 'Visible fallback to `native`' "$impl" || grep -Fq 'visible fallback to native' "$impl"
+  grep -Fq 'signed integration evidence' "$impl"
+  # Must not only document in outer orchestrator — binding lives in this file.
+  grep -Fq 'This phase — not only the outer orchestrator' "$impl"
+}
+
+@test "contracts: wb-build binds implementation_driver after discovery and plan gates" {
+  skill="$REPO_ROOT/skills/wb-build/SKILL.md"
+  [ -f "$skill" ]
+  grep -Fq 'assert-discovery-ready' "$skill"
+  grep -Fq 'assert-plan-ready' "$skill"
+  grep -Fq 'resolve-config' "$skill"
+  grep -Fq 'implementation_driver' "$skill"
+  grep -Fq 'WB_IMPLEMENTATION_DRIVER_ACTIVE' "$skill"
+  grep -Fq 'before any implementer spawn' "$skill"
+  grep -Fq 'codex-work-loop' "$skill"
+  grep -Fq 'bounded repo artifacts' "$skill"
+  grep -Fq 'falls back visibly to native' "$skill"
+  grep -Fq 'signed integration evidence' "$skill"
+  grep -Fq 'implementation-drivers.md' "$skill"
+}
+
+@test "contracts: Factory wb-build mirror is byte-identical to canonical" {
+  canonical="$REPO_ROOT/skills/wb-build/SKILL.md"
+  mirror="$REPO_ROOT/adapters/factory/skills/wb-build/SKILL.md"
+  [ -f "$canonical" ]
+  [ -f "$mirror" ]
+  cmp -s "$canonical" "$mirror"
+}

@@ -63,16 +63,33 @@ scripts/validate-wannabuild-artifacts.sh . implement
 ## Execution Flow
 
 0. Pass `assert-discovery-ready` and `assert-plan-ready` (see Input). A failure here is a hard stop, not a degraded-mode proceed.
-1. Read `spec/requirements.md`, `spec/design.md`, and `spec/tasks.md` in full.
-2. Read the task plan's Delegation Guidance.
-3. Select implementation shape by the fixed rule in the Agent section; tier/effort from the explicit signals there.
-4. Study existing code and local conventions.
-5. Implement in micro-steps. Each step ends with a real executed verification and a checkpoint — never a deferred or assumed result.
-6. Write checkpoints with bound evidence for each completed micro-step.
-7. Integrate parallel slices before Review.
-8. Run transition validation and hand off to Review only when it passes.
+1. **Bind `implementation_driver`** (see Implementation Driver Binding) after both gates and **before** any implementer spawn or native Task.
+2. Read `spec/requirements.md`, `spec/design.md`, and `spec/tasks.md` in full.
+3. Read the task plan's Delegation Guidance.
+4. Select implementation shape by the fixed rule in the Agent section; tier/effort from the explicit signals there. (Native path only — skip when an external driver is fulfilling the phase.)
+5. Study existing code and local conventions.
+6. Implement in micro-steps. Each step ends with a real executed verification and a checkpoint — never a deferred or assumed result.
+7. Write checkpoints with bound evidence for each completed micro-step.
+8. Integrate parallel slices before Review.
+9. Run transition validation and hand off to Review only when it passes.
 
-## Agent Spawning
+## Implementation Driver Binding
+
+This phase — not only the outer orchestrator — must resolve and apply `implementation_driver` after the hard gates and before any implementer spawn. Product default remains host-native implementers.
+
+1. Run `scripts/wannabuild-session.sh resolve-config <project_root>` and read `implementation_driver` (`value`, `source`, optional `requested`) plus any `fallbacks[]`.
+2. Record the effective value, source, and every fallback in `.wannabuild/decisions.md`. Binding is mandatory, not advisory. Absent config → `value: "native"`, `source: "default"`.
+3. Branch on effective `value`:
+   - **`native`**: continue on the host-native Task path in Agent Spawning (unchanged product default).
+   - **`codex-work-loop`**: only when the active host adapter supports it and the driver integration is available. Invoke that adapter **once** for this implementation (or remediation) session with `WB_IMPLEMENTATION_DRIVER_ACTIVE=codex-work-loop` exported for the duration. Hand only **bounded repo artifacts**: `.wannabuild/spec/requirements.md`, `design.md`, `tasks.md`, checkpoints under `.wannabuild/checkpoints/`, the slice diff/file allowlist, and (for remediation) reviewer artifacts under `.wannabuild/review/`. Never parent conversation history, chat transcripts, or unrestricted thread context. Host-specific CLI mechanics live only in the host adapter; lifecycle, ownership, and fallback rules: `skills/internal/build/references/implementation-drivers.md`.
+4. **Visible fallback to `native`** when any of: unsupported host, unavailable or failing driver integration, invalid config value, or recursive invocation (`WB_IMPLEMENTATION_DRIVER_ACTIVE` already set — the resolver forces native). Emit a WARNING, record the decision (and any `fallbacks[]`) in `.wannabuild/decisions.md`, then continue on Agent Spawning. Fallback never blocks the workflow and never weakens outer gates.
+5. External drivers fulfill **Implement** and **review remediation** only. WannaBuild remains outer owner of discovery, plan, the full reviewer set, signed integration evidence (`wb-runtime record-test-evidence`), QA, phase transitions, delivery approval, and Summary. After the driver returns, resume Validate → (remediate if needed) → QA → Summary with all gates intact.
+
+Do not spawn native Task implementers while an external driver session is actively fulfilling the phase. Never nest a second driver session.
+
+## Agent Spawning (native path)
+
+Use this path when effective `implementation_driver.value` is `native`, including after a visible fallback. When an external driver is active for the session, skip Task spawning here and resume at handoff after the driver returns with checkpoints/code as normal repo artifacts.
 
 ```text
 # Single-owner path

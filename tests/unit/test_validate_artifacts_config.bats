@@ -47,6 +47,14 @@ PY
   [[ "$output" == *"implementation_driver"* ]]
 }
 
+@test "validate_artifacts config: non-string implementation_driver (array) fails without TypeError" {
+  printf '%s\n' '{"implementation_driver":["codex-work-loop"]}' >"$TARGET/.wannabuild/config.json"
+  run bash "$VALIDATE" "$TARGET"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"implementation_driver"* ]]
+  [[ "$output" != *"TypeError"* ]]
+}
+
 @test "validate_artifacts config: invalid tier name fails" {
   put_config config-tier-overrides-invalid-tier.json
   run bash "$VALIDATE" "$TARGET"
