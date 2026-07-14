@@ -35,6 +35,7 @@ Path: `skills/internal/build/schemas/config.schema.json`
 | `advisor_record_decisions` | boolean | — |
 | `agent_overrides` | object | — |
 | `auto_advance` | boolean | — |
+| `implementation_driver` | string | Optional opt-in implementation driver. Absent or 'native' keeps host-native implementers (product default). 'codex-work-loop' opts into the external implementation driver for Implement and review remediation only; WannaBuild remains outer owner of discovery, plan, gates, QA, delivery approval, and Summary. See references/implementation-drivers.md. |
 | `integration_test_command` | string | Shell command the runtime executes itself via `wb-runtime record-test-evidence` to produce signed integration evidence. Set during Plan. Review and QA gates reject integration PASS verdicts that lack a matching runtime-recorded record. |
 | `max_agent_runs_per_phase` | integer | — |
 | `max_prompt_chars_per_reviewer` | integer | — |
